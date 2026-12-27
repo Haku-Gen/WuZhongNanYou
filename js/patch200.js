@@ -137,6 +137,18 @@
           const mats = Array.isArray(m.material) ? m.material : [m.material];
           if (mats.some((mm) => mm && (mm.name || '') === '皮肤')) add(m);
         });
+        // 衣服/鞋袜蒙皮网格一起跟随身材形变，避免皮肤动了衣服不动
+        const parts = this.parts || {};
+        Object.keys(parts).forEach((k) => {
+          if (!/^cloth_/.test(k)) return;
+          const sc = parts[k] && parts[k].scene;
+          if (!sc || !sc.traverse) return;
+          sc.traverse((o) => {
+            if (!o || !o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+            const pa = o.geometry.attributes.position;
+            if (pa.count > 20 && pa.array instanceof Float32Array) add(o);
+          });
+        });
         return out;
       }
       if (cat === 'eye' || cat === 'mouth' || cat === 'nose' || cat === 'face') {
@@ -168,6 +180,7 @@
       (this.browMeshes || []).forEach(strip);
       (this.lashMeshes || []).forEach(strip);
       ((this.body && this.body.meshes) || []).forEach((m) => { if (m !== face) strip(m); });
+      try { if (this._fineMeshes) this._fineMeshes('body').forEach(strip); } catch (e) {}
     };
 
     AVProto.applyFineTune = function () {

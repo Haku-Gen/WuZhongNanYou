@@ -774,7 +774,8 @@
     } else if (name === 'prop-fill') {
       const ta = $('#aiPropPrompt'); if (ta) ta.value = t.dataset.v;
     } else if (name === 'ai-prop') {
-      const ta = $('#aiPropPrompt'); await propFromText(ta ? ta.value : '');
+      const ta = $('#aiPropPrompt'); const prompt = ta ? ta.value : '';
+      if (a.slots.model3d && a.slots.model3d.url) await generate3D(prompt); else await propFromText(prompt);
     } else if (name === 'generate-3d') {
       const ta = $('#aiPropPrompt'); await generate3D(ta ? ta.value : '');
     } else if (name === 'clear-props') { clearProps(); }
