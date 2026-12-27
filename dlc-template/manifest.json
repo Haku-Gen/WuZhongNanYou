@@ -1,0 +1,16 @@
+{
+  "id": "my_scene_pack",
+  "name": "我的官方扩展包",
+  "version": "1.0.0",
+  "author": "巳泷",
+  "description": "放进 zip 根目录，在「官方 → DLC 扩展包」里导入即可。",
+  "scenes": [
+    {
+      "id": "sunset_room",
+      "name": "黄昏房间",
+      "description": "自定义场景说明",
+      "bg": "scenes/sunset_room.jpg",
+      "light": "official"
+    }
+  ]
+}

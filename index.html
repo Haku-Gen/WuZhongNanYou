@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d14">
+<title>屋中男友</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/patch200.css">
+<link rel="stylesheet" href="css/v3ai.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage" class="scene-default">
+    <div class="bg-layer"></div>
+    <div class="bg-room"><i class="win"></i><i class="sofa"></i><i class="lamp"></i></div>
+    <div class="bg-grain"></div>
+    <canvas id="view"></canvas>
+    <div class="floor-glow"></div>
+    <div class="vignette"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-text"><b>LINGCHAT</b><em>奈岐</em></span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" data-act="shot" title="截图" aria-label="截图"><svg><use href="#i-camera"/></svg></button>
+        <button class="icon-btn" data-act="log" title="日志" aria-label="日志"><svg><use href="#i-pulse"/></svg></button>
+        <button class="icon-btn" data-act="settings" title="设置" aria-label="设置"><svg><use href="#i-gear"/></svg></button>
+      </div>
+    </header>
+
+    <aside class="rail" id="rail" aria-label="功能面板">
+      <button class="rail-toggle" id="railToggle" title="收起 / 展开工具栏" aria-label="收起展开工具栏"><span class="rt-ico">‹</span><span class="rt-txt">收起</span></button>
+      <button class="rail-btn active" data-panel="look"><svg><use href="#i-user"/></svg><span>人物</span></button>
+      <button class="rail-btn" data-panel="outfit"><svg><use href="#i-shirt"/></svg><span>衣装</span></button>
+      <button class="rail-btn" data-panel="scene"><svg><use href="#i-scene"/></svg><span>场景</span></button>
+      <button class="rail-btn" data-panel="expr"><svg><use href="#i-smile"/></svg><span>表情</span></button>
+      <button class="rail-btn" data-panel="action"><svg><use href="#i-motion"/></svg><span>动作</span></button>
+      <button class="rail-btn" data-panel="preset"><svg><use href="#i-book"/></svg><span>预设</span></button>
+      <button class="rail-btn" data-panel="studio"><svg><use href="#i-user"/></svg><span>工作室</span></button>
+      <button class="rail-btn" data-panel="world"><svg><use href="#i-globe"/></svg><span>世界</span></button>
+      <button class="rail-btn" data-panel="music"><svg><use href="#i-music"/></svg><span>音乐</span></button>
+      <button class="rail-btn" data-panel="ai"><svg><use href="#i-book"/></svg><span>AI 工坊</span></button>
+    </aside>
+
+    <div class="nameplate" id="nameplate">
+      <span class="np-dot"></span>
+      <div><b>奈岐</b><em id="statusText">在家 · 客厅</em></div>
+    </div>
+
+    <div class="scene-label" id="sceneLabel">DEFAULT ROOM</div>
+
+    <div class="dial-wrap" id="dial" aria-hidden="true">
+      <div class="dial-ring"><span>LOOK</span></div>
+      <div class="dial-needle"></div>
+    </div>
+
+    <div class="stage-hint" id="stageHint">拖动旋转 · 双指缩放 · 右上「镜头 / 移动」</div>
+
+    <div class="boot" id="boot">
+      <div class="boot-ring"></div>
+      <div class="boot-title">正在准备 <b>奈岐</b> 的房间…</div>
+      <div class="boot-sub" id="bootSub">加载原版骨骼与材质…</div>
+      <div class="boot-bar"><i id="bootBar"></i></div>
+    </div>
+  </div>
+
+  <section class="dock">
+    <div class="dialogue" id="dialogue">
+      <div class="dlg-head">
+        <div class="dlg-name">巳泷酒馆 · 奈岐 <span>本机 GGUF / API 自由切换</span></div>
+        <div class="dlg-tools">
+          <button class="mini" data-act="chat">收起</button>
+          <button class="mini" data-act="clear">清空</button>
+          <button class="mini" data-act="export">导出</button>
+        </div>
+      </div>
+      <div class="dlg-body" id="dlgBody">
+        <div class="msg sys">原版电脑端已移植。模型、骨骼、发型、衣装、捏脸与场景都在这里。</div>
+      </div>
+      <div class="typing" id="typing"><i></i><i></i><i></i><span>奈岐 正在看你</span></div>
+    </div>
+
+    <div class="quick" id="quick">
+      <button data-q="pat">摸摸头</button>
+      <button data-q="praise">夸夸他</button>
+      <button data-q="outfit">换衣</button>
+      <button data-q="scene">切场景</button>
+      <button data-q="expression">做个表情</button>
+    </div>
+
+    <div class="composer">
+      <button class="c-btn" data-act="mic" title="语音" aria-label="语音"><svg><use href="#i-mic"/></svg></button>
+      <div class="c-input"><textarea id="input" rows="1" placeholder="和奈岐说点什么…" maxlength="2000"></textarea></div>
+      <button class="c-btn send" data-act="send" title="发送" aria-label="发送"><svg><use href="#i-send"/></svg></button>
+      <button class="c-btn" data-act="camera" title="截图" aria-label="截图"><svg><use href="#i-camera"/></svg></button>
+    </div>
+  </section>
+
+  <button class="chat-fab" id="chatFab" data-act="chat" aria-label="发消息">💬<span>发消息</span></button>
+
+  <!-- 镜头按钮 + 镜头台：点击切换 综合 / 上下 / 左右 / 缩放 四种镜头模式，所有横竖屏都可独立操作 -->
+  <button class="cam-fab" id="camFab" data-act="cam" aria-label="镜头" title="镜头"><svg><use href="#i-lens"/></svg><em>镜头</em></button>
+  <button class="cam-fab move-fab" id="moveFab" aria-label="人物移动" title="人物移动"><svg><use href="#i-motion"/></svg><em>移动</em></button>
+  <aside class="move-pad" id="movePad" aria-label="人物移动控制">
+    <div class="mp-head"><b>人物移动</b><span id="movePos">居中</span><button class="icon-btn sm" id="moveClose" aria-label="收起移动"><svg><use href="#i-close"/></svg></button></div>
+    <div class="mp-body">
+      <div class="move-joy" id="moveJoy"><i class="move-ring"></i><i class="move-knob" id="moveKnob"></i><span class="move-arrows">▲<br>◀ ● ▶<br>▼</span></div>
+      <div class="mp-side"><p class="mp-tip">拖动摇杆移动人物<br>或使用键盘 WASD / 方向键</p><button class="btn mp-reset" id="moveReset" type="button">回到居中</button></div>
+    </div>
+  </aside>
+  <aside class="look-cam" id="lookCam" aria-label="镜头控制">
+    <div class="lc-head">
+      <b>镜头</b><span class="lc-tip" id="camModeName">综合</span>
+      <button class="icon-btn sm" data-act="cam" aria-label="收起镜头台"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="cam-modes" id="camModes">
+      <button data-cam-mode="all" class="on">综合</button>
+      <button data-cam-mode="ud">上下</button>
+      <button data-cam-mode="lr">左右</button>
+      <button data-cam-mode="zoom">缩放</button>
+    </div>
+    <p class="lc-help" id="camHelp">单指拖动旋转 · 双指捏合缩放 · 双指拖动上下左右平移</p>
+    <div class="lc-rows">
+      <div class="lc-row"><span>缩放</span><b id="vZoom">4.10</b><input id="camZoom" type="range" min="0.035" max="9" step="0.01"><button class="sl-rst" data-camreset="camZoom" data-def="4.1">↺</button></div>
+      <div class="lc-row"><span>左右平移</span><b id="vPanX">0.0m</b><input id="camPanX" type="range" min="-3.4" max="3.4" step="0.05"><button class="sl-rst" data-camreset="camPanX" data-def="0">↺</button></div>
+      <div class="lc-row"><span>上下平移</span><b id="vPanY">0.0m</b><input id="camPanY" type="range" min="-1.25" max="1.75" step="0.05"><button class="sl-rst" data-camreset="camPanY" data-def="0">↺</button></div>
+      <div class="lc-row"><span>左右旋转</span><b id="vYaw">0°</b><input id="camYaw" type="range" min="-180" max="180" step="1"><button class="sl-rst" data-camreset="camYaw" data-def="0">↺</button></div>
+      <div class="lc-row"><span>上下旋转</span><b id="vPitch">11°</b><input id="camPitch" type="range" min="-270" max="450" step="1"><button class="sl-rst" data-camreset="camPitch" data-def="11">↺</button></div>
+      <div class="lc-row"><span>视野</span><b id="vFov">38°</b><input id="camFov" type="range" min="22" max="58" step="1"><button class="sl-rst" data-camreset="camFov" data-def="38">↺</button></div>
+      <div class="lc-row"><span>渲染精度</span><b id="vDpr">1.0</b><input id="camDpr" type="range" min="1" max="2.5" step="0.1"><button class="sl-rst" data-camreset="camDpr" data-def="1">↺</button></div>
+    </div>
+    <div class="lc-actions"><button class="btn" data-cam="reset">复位镜头</button></div>
+  </aside>
+
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <div class="sheet-mask" data-act="closeSheet"></div>
+    <div class="sheet-card">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <div><h2 id="sheetTitle">人物</h2><p id="sheetSub">奈岐 · 捏脸与体型</p></div>
+        <button class="icon-btn" data-act="closeSheet" aria-label="关闭面板"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="sheet-tabs" id="sheetTabs"></div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+</div>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 4 4 6l1 5 3-1v10h8V10l3 1 1-5-4-2-2 2h-4L8 4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-scene" viewBox="0 0 24 24"><path d="M3 18 9 7l4 6 3-4 5 9H3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="17" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 14.5c1 1.6 2.2 2.4 3.5 2.4s2.5-.8 3.5-2.4M9 9.5h.01M15 9.5h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-motion" viewBox="0 0 24 24"><path d="M4 17c3-1 4-3 4-6a4 4 0 0 1 8 0c0 3 1 5 4 6M12 3v3M5 7l2 2M19 7l-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16ZM4 18.5A2.5 2.5 0 0 1 6.5 16H20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3c2.5 2.5 3.6 5.5 3.6 9s-1.1 6.5-3.6 9c-2.5-2.5-3.6-5.5-3.6-9S9.5 5.5 12 3Z" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4V8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 2.5v3.3M12 18.2v3.3M2.5 12h3.3M18.2 12h3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2-6 4 12 3-8 2 2h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m3 11 18-8-7 18-3-7-8-3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<script src="js/three.min.js"></script>
+<script src="js/GLTFLoader.js"></script>
+<script src="js/DRACOLoader.js"></script>
+<script src="js/vendor/fflate.js"></script>
+<script>
+/* 官方 body_morph.glb 分 3 片存放（适配 GitHub 单文件 100MB 限制），运行时无缝合并 */
+(function(){var _f=window.fetch?window.fetch.bind(window):null;if(!_f)return;var cache=null;
+window.fetch=function(input,init){var u=typeof input==='string'?input:(input&&input.url)||'';
+if(/models\/orig\/body_morph\.glb($|\?)/.test(u)&&!/part\d/.test(u)){
+ if(cache)return Promise.resolve(new Response(cache,{status:200,headers:{'Content-Type':'model/gltf-binary','Content-Length':String(cache.size)}}));
+ var idx=u.indexOf('models/orig/body_morph.glb');var base=u.slice(0,idx)+'models/orig/body_morph.glb';var ps=[],p=Promise.resolve();
+ for(var i=1;i<=3;i++){(function(k){p=p.then(function(){return _f(base+'.part'+k);}).then(function(r){if(!r.ok)throw new Error('body part '+k+' HTTP '+r.status);return r.arrayBuffer();}).then(function(b){ps.push(b);});})(i);}
+ return p.then(function(){var len=0;ps.forEach(function(b){len+=b.byteLength;});var out=new Uint8Array(len),off=0;ps.forEach(function(b){out.set(new Uint8Array(b),off);off+=b.byteLength;});cache=new Blob([out],{type:'model/gltf-binary'});return new Response(cache,{status:200,headers:{'Content-Type':'model/gltf-binary','Content-Length':String(len)}});});
+}
+return _f(input,init);};})();
+</script>
+
+<script src="js/vendor/jszip.min.js"></script>
+<script src="js/vendor/NURBSUtils.js"></script>
+<script src="js/vendor/NURBSCurve.js"></script>
+<script src="js/vendor/TGALoader.js"></script>
+<script src="js/vendor/FBXLoader.js"></script>
+<script src="js/vendor/OBJLoader.js"></script>
+<script src="js/vendor/MTLLoader.js"></script>
+<script src="js/vendor/STLLoader.js"></script>
+<script src="js/vendor/PLYLoader.js"></script>
+<script src="js/vendor/ColladaLoader.js"></script>
+<script src="js/vendor/TDSLoader.js"></script>
+<script src="js/vendor/3MFLoader.js"></script>
+<script src="js/vendor/BVHLoader.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/world.js"></script>
+<script src="js/quickbar.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/patch135.js"></script>
+<script src="js/toolbox.js"></script>
+<script src="js/patch137.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patch200.js"></script>
+<script src="js/move21.js"></script>
+<script src="js/v3pro.js"></script>
+<script src="js/v3ai.js"></script>
+<script>(function(){function fit(){var l=window.innerWidth>window.innerHeight*1.05;document.body.classList.toggle("land",l);document.documentElement.style.setProperty("--vh",window.innerHeight+"px");}fit();window.addEventListener("resize",fit);window.addEventListener("orientationchange",function(){setTimeout(fit,260);setTimeout(fit,700);});})();</script>
+</body>
+</html>
