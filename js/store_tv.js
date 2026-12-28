@@ -190,21 +190,37 @@
     return inv;
   }
   function tvScreenCorners(screen) {
-    const box = new T.Box3().setFromObject(screen);
-    if (!box.isEmpty()) {
-      return [
-        new T.Vector3(box.min.x, box.max.y, box.min.z),
-        new T.Vector3(box.max.x, box.max.y, box.min.z),
-        new T.Vector3(box.max.x, box.min.y, box.min.z),
-        new T.Vector3(box.min.x, box.min.y, box.min.z)
-      ];
+    // 曲面屏的几何是 PlaneGeometry(x 横向 / y 纵向 / z 弧面)，必须用它在本地坐标系里的
+    // 四个真实角点，再乘 matrixWorld。不能用 Box3 包围盒——曲面屏绕 Y 转了 -90° 之后
+    // 包围盒是“厚板”，会把整块屏幕算成 0.11m 的窄条。
+    screen.updateMatrixWorld(true);
+    const geo = screen.geometry;
+    let hw = 1.01, hh = 0.585, zEdge = 0;
+    if (geo && geo.attributes && geo.attributes.position) {
+      const pa = geo.attributes.position;
+      let maxX = 0, maxY = 0;
+      for (let i = 0; i < pa.count; i++) {
+        maxX = Math.max(maxX, Math.abs(pa.getX(i)));
+        maxY = Math.max(maxY, Math.abs(pa.getY(i)));
+      }
+      if (maxX > 0.01 && maxY > 0.01) {
+        hw = maxX; hh = maxY;
+        // 取左右边缘顶点的 z（曲面两侧向下弯，四个角 z 相同）
+        let zs = 0, zn = 0;
+        for (let i = 0; i < pa.count; i++) {
+          if (Math.abs(Math.abs(pa.getX(i)) - hw) < 0.002) { zs += pa.getZ(i); zn++; }
+        }
+        zEdge = zn ? zs / zn : 0;
+      }
+    } else if (geo && geo.parameters) {
+      hw = (geo.parameters.width || 2.02) / 2; hh = (geo.parameters.height || 1.17) / 2;
     }
-    const p = (screen.geometry && screen.geometry.parameters) || {};
-    const hw = (p.width || 2.02) / 2, hh = (p.height || 1.17) / 2;
-    return [
-      new T.Vector3(-hw, hh, 0), new T.Vector3(hw, hh, 0),
-      new T.Vector3(hw, -hh, 0), new T.Vector3(-hw, -hh, 0)
+    const local = [
+      new T.Vector3(-hw, hh, zEdge), new T.Vector3(hw, hh, zEdge),
+      new T.Vector3(hw, -hh, zEdge), new T.Vector3(-hw, -hh, zEdge)
     ];
+    const mw = screen.matrixWorld;
+    return local.map((v) => v.applyMatrix4(mw));
   }
 
   function projectStagePoint(cam, rect, world) {
@@ -212,48 +228,102 @@
     return [(v.x * 0.5 + 0.5) * rect.width + rect.left, (-v.y * 0.5 + 0.5) * rect.height + rect.top, v.z];
   }
 
-  // 收集走到电视机前面的人物包围盒。这里按 WebGL 场景里真实存在的身体/头发/衣装网格判断层级，
-  // 不再只靠头/骨盆两个骨骼点，避免人物在电视前时被网页 iframe 覆盖住。
-  function collectCharacterFrontBox(av, view, tvZ, cam, rect) {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, any = false;
-    const root = av.modelRoot || null;
-    const pushPt = (w) => {
-      const pr = projectStagePoint(cam, rect, w);
-      if (pr[2] > 1 || pr[2] < -1) return;
-      x0 = Math.min(x0, pr[0]); y0 = Math.min(y0, pr[1]);
-      x1 = Math.max(x1, pr[0]); y1 = Math.max(y1, pr[1]);
-      any = true;
-    };
-    if (root) {
-      root.updateMatrixWorld(true);
-      root.traverse((o) => {
-        if (!(o.isMesh || o.isSkinnedMesh) || !o.visible) return;
-        let bb;
-        try { bb = new T.Box3().setFromObject(o); } catch (e) { return; }
-        if (!bb || bb.isEmpty()) return;
-        const center = bb.getCenter(new T.Vector3()).applyMatrix4(view);
-        if (center.z <= tvZ + 0.03) return;
-        const p = [
-          [bb.min.x, bb.min.y, bb.min.z], [bb.max.x, bb.min.y, bb.min.z],
-          [bb.min.x, bb.max.y, bb.min.z], [bb.max.x, bb.max.y, bb.min.z],
-          [bb.min.x, bb.min.y, bb.max.z], [bb.max.x, bb.min.y, bb.max.z],
-          [bb.min.x, bb.max.y, bb.max.z], [bb.max.x, bb.max.y, bb.max.z]
-        ];
-        p.forEach((c) => pushPt(new T.Vector3(c[0], c[1], c[2]).applyMatrix4(root.matrixWorld)));
-      });
-    }
-    // 兜底：头/骨盆骨骼不在模型树里时，仍用两个骨骼点估出身体遮挡范围。
-    const body = av.body;
-    if (body && body.bones && body.bones.head && body.bones.pelvis) {
-      const hp = new T.Vector3().setFromMatrixPosition(body.bones.head.matrixWorld);
-      const pp = new T.Vector3().setFromMatrixPosition(body.bones.pelvis.matrixWorld);
-      const hz = hp.applyMatrix4(view).z, pz = pp.applyMatrix4(view).z;
-      if (hz > tvZ + 0.03 || pz > tvZ + 0.03) {
-        pushPt(hp); pushPt(pp);
+  // 人物遮挡电视：用 WebGL 离屏渲染一张“只画人物”的低分辨率剪影遮罩。
+  // 之前用 Box3 包围盒（蒙皮网格的包围盒严重失真）会把整块屏幕挖成黑色大矩形，
+  // 现在按真实渲染出来的人物轮廓来挖洞，人物挡住哪里就挖哪里，其余屏幕保持完整网页。
+  let _maskRT = null, _maskW = 0, _maskH = 0, _maskBuf = null;
+  const _maskMatCache = new Map();
+  let _lastMaskAt = 0, _lastMaskClip = '', _lastMaskKey = '';
+  function charNearTvScreen(av, rect, sx, sy) {
+    try {
+      const bones = av.body && av.body.bones; if (!bones) return true;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, any = false;
+      const qx0 = Math.min.apply(null, sx), qx1 = Math.max.apply(null, sx), qy0 = Math.min.apply(null, sy), qy1 = Math.max.apply(null, sy);
+      const v = new T.Vector3();
+      for (const k in bones) {
+        const b = bones[k]; if (!b || !b.isBone) continue;
+        v.setFromMatrixPosition(b.matrixWorld);
+        const pr = projectStagePoint(av.camera, rect, v);
+        if (pr[2] < -1 || pr[2] > 1) continue;
+        if (pr[0] < x0) x0 = pr[0]; if (pr[0] > x1) x1 = pr[0];
+        if (pr[1] < y0) y0 = pr[1]; if (pr[1] > y1) y1 = pr[1];
         any = true;
       }
+      if (!any) return true;
+      const pad = 60;
+      return !(x1 + pad < qx0 || x0 - pad > qx1 || y1 + pad < qy0 || y0 - pad > qy1);
+    } catch (e) { return true; }
+  }
+  function renderCharMask(av) {
+    try {
+      const r = av.renderer, sc = av.scene, cam = av.camera;
+      const cw = r.domElement.width || av.stageW || 1600;
+      const ch = r.domElement.height || av.stageH || 900;
+      const mscale = Math.min(1, 448 / Math.max(cw, ch));
+      const W = Math.max(96, Math.round(cw * mscale)), H = Math.max(64, Math.round(ch * mscale));
+      if (!_maskRT || _maskW !== W || _maskH !== H) {
+        if (_maskRT) _maskRT.dispose();
+        _maskRT = new T.WebGLRenderTarget(W, H, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false });
+        _maskW = W; _maskH = H;
+        _maskBuf = new Uint8Array(W * H * 4);
+      }
+      // 每个网格用一个“只保留原贴图 alpha 裁剪”的白色材质来画剪影：
+      // 不能统一 overrideMaterial，否则头发卡片/眉毛的 alphaTest 贴图会全变实心矩形，
+      // 剪影边缘就会像马赛克一样大块大块地多挖掉一片电视画面。
+      const saved = [];
+      av.modelRoot.updateMatrixWorld(true);
+      av.modelRoot.traverse((o) => {
+        if (!(o.isMesh || o.isSkinnedMesh)) return;
+        if (!o.visible) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const kept = [];
+        let skip = false;
+        for (const m of mats) {
+          if (!m) { kept.push(m); continue; }
+          if (m.transparent && (m.opacity == null ? 1 : m.opacity) < 0.5) { skip = true; break; }
+          let mm = _maskMatCache.get(m.uuid);
+          if (!mm) {
+            mm = new T.MeshBasicMaterial({
+              color: 0xffffff, map: m.map || null, alphaTest: m.alphaTest || 0,
+              side: m.side, transparent: false, toneMapped: false, fog: false
+            });
+            if (m.map) mm.map = m.map;
+            mm.needsUpdate = true;
+            _maskMatCache.set(m.uuid, mm);
+          }
+          kept.push(mm);
+        }
+        if (skip) { saved.push([o, 'hide', null, null]); o.visible = false; return; }
+        saved.push([o, 'mat', o.material, o.layers.mask]);
+        o.material = Array.isArray(o.material) ? kept : kept[0];
+        o.layers.set(2);
+      });
+      const camMask = cam.layers.mask; cam.layers.set(2);
+      const oldBg = sc.background, oldFog = sc.fog, oldOver = sc.overrideMaterial, oldShadow = r.shadowMap.enabled;
+      const oldClearAlpha = r.getClearAlpha(), oldClearColor = r.getClearColor(new T.Color());
+      const oldTarget = r.getRenderTarget();
+      sc.background = null; sc.fog = null; sc.overrideMaterial = null;
+      r.shadowMap.enabled = false;
+      r.setRenderTarget(_maskRT);
+      r.setClearColor(0x000000, 0);
+      r.clear();
+      r.render(sc, cam);
+      r.readRenderTargetPixels(_maskRT, 0, 0, W, H, _maskBuf);
+      r.setRenderTarget(oldTarget);
+      r.shadowMap.enabled = oldShadow;
+      r.setClearColor(oldClearColor, oldClearAlpha);
+      sc.background = oldBg; sc.fog = oldFog; sc.overrideMaterial = oldOver;
+      cam.layers.mask = camMask;
+      saved.forEach((it) => {
+        const o = it[0];
+        if (it[1] === 'hide') o.visible = true;
+        else { o.material = it[2]; o.layers.mask = it[3]; }
+      });
+      return { W, H, buf: _maskBuf };
+    } catch (e) {
+      try { const r = av.renderer; r.setRenderTarget(null); } catch (e2) {}
+      return null;
     }
-    return any ? [x0, y0, x1, y1] : null;
   }
 
   function tvProjectFrame() {
@@ -307,20 +377,21 @@
       }
       if (tv._lastFilter !== filter) { f.style.filter = filter; tv._lastFilter = filter; }
 
-      // 人物遮挡：只把 iframe 上落在人物身前的区域挖空，露出下层 WebGL 人物；层级由 WebGL 深度决定。
+      // 人物遮挡：渲染人物剪影 → 只把 iframe 上被人物真实轮廓挡住的区域挖空（下层 WebGL 人物露出来）
       let clip = '';
       try {
-        const inv = invHom(h);
-        if (inv) {
-          const view = new T.Matrix4().copy(av.camera.matrixWorld).invert();
-          const tvCenterW = new T.Vector3(0, 0, 0).applyMatrix4(tv.screen.matrixWorld);
-          const tvZ = tvCenterW.applyMatrix4(view).z;
-          const charBox = collectCharacterFrontBox(av, view, tvZ, av.camera, rect);
-          if (charBox) {
-            const qx0 = Math.min(...sx), qx1 = Math.max(...sx), qy0 = Math.min(...sy), qy1 = Math.max(...sy);
-            const ix0 = Math.max(charBox[0], qx0), ix1 = Math.min(charBox[2], qx1);
-            const iy0 = Math.max(charBox[1], qy0), iy1 = Math.min(charBox[3], qy1);
-            if (ix1 > ix0 && iy1 > iy0) {
+        // 先用骨骼投影快速判断人物是否在电视画面附近；不在附近时不做离屏渲染（平时零开销、不卡顿）
+        if (charNearTvScreen(av, rect, sx, sy)) {
+          const nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+          const go = av.groupOffset || { x: 0, z: 0 };
+          const key = [av.camera.position.x.toFixed(2), av.camera.position.y.toFixed(2), av.camera.position.z.toFixed(2),
+            (av.camera.quaternion.x + av.camera.quaternion.y + av.camera.quaternion.z + av.camera.quaternion.w).toFixed(2),
+            go.x.toFixed(2), go.z.toFixed(2), (av.groupYaw || 0).toFixed(2)].join(',');
+          if (nowMs - _lastMaskAt > 220 && key !== _lastMaskKey) {
+            _lastMaskAt = nowMs; _lastMaskKey = key;
+            const inv = invHom(h);
+            let newClip = '';
+            if (inv) {
               const inQuad = (px, py) => {
                 let sign = 0;
                 for (let i = 0; i < 4; i++) {
@@ -340,25 +411,76 @@
                 if (!isFinite(u) || !isFinite(v)) return null;
                 return [u * FW, v * FH];
               };
-              let lx0 = Infinity, lx1 = -Infinity, ly0 = Infinity, ly1 = -Infinity, any = false;
-              const N = 10;
-              for (let iy = 0; iy <= N; iy++) for (let ix = 0; ix <= N; ix++) {
-                const px = ix0 + (ix1 - ix0) * ix / N, py = iy0 + (iy1 - iy0) * iy / N;
-                if (!inQuad(px, py)) continue;
-                const lp = toLocal(px, py); if (!lp) continue;
-                lx0 = Math.min(lx0, lp[0]); lx1 = Math.max(lx1, lp[0]);
-                ly0 = Math.min(ly0, lp[1]); ly1 = Math.max(ly1, lp[1]);
-                any = true;
-              }
-              if (any) {
-                lx0 = clamp(lx0 - 8, 0, FW); lx1 = clamp(lx1 + 8, 0, FW);
-                ly0 = clamp(ly0 - 8, 0, FH); ly1 = clamp(ly1 + 8, 0, FH);
-                if (lx1 > lx0 + 1 && ly1 > ly0 + 1) {
-                  clip = 'path(evenodd, "M0,0 H' + FW + ' V' + FH + ' H0 Z M' + lx0.toFixed(1) + ',' + ly0.toFixed(1) + ' H' + lx1.toFixed(1) + ' V' + ly1.toFixed(1) + ' H' + lx0.toFixed(1) + ' Z")';
+              const mask = renderCharMask(av);
+              if (mask && mask.buf) {
+                const GW = 448, GH = 252;
+                const occ = new Uint8Array(GW * GH);
+                let hit = 0;
+                const mw = mask.W, mh = mask.H, mb = mask.buf;
+                // 每个剪影像素覆盖一块屏幕区域：把它整块按透视反变换铺到 iframe 局部网格里，
+                // 不能只取中心点（那样会在网格上留下规则针孔，挖出棋盘格）。
+                const markLocalBox = (sx0, sy0, sx1, sy1) => {
+                  let lx0 = Infinity, lx1 = -Infinity, ly0 = Infinity, ly1 = -Infinity, any = false;
+                  const addLocal = (cx, cy) => {
+                    if (!inQuad(cx, cy)) return;
+                    const lp = toLocal(cx, cy); if (!lp) return;
+                    lx0 = Math.min(lx0, lp[0]); lx1 = Math.max(lx1, lp[0]);
+                    ly0 = Math.min(ly0, lp[1]); ly1 = Math.max(ly1, lp[1]); any = true;
+                  };
+                  for (let ci = 0; ci < 4; ci++) addLocal((ci & 1) ? sx1 : sx0, (ci & 2) ? sy1 : sy0);
+                  if (!any) addLocal((sx0 + sx1) / 2, (sy0 + sy1) / 2);
+                  if (!any) return;
+                  let gx0 = clamp(Math.floor(lx0 / FW * GW), 0, GW - 1), gx1 = clamp(Math.floor(lx1 / FW * GW), 0, GW - 1);
+                  let gy0 = clamp(Math.floor(ly0 / FH * GH), 0, GH - 1), gy1 = clamp(Math.floor(ly1 / FH * GH), 0, GH - 1);
+                  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+                    if (!occ[gy * GW + gx]) { occ[gy * GW + gx] = 1; hit++; }
+                  }
+                };
+                for (let py = 0; py < mh; py++) {
+                  // readRenderTargetPixels 是自下而上的，转成屏幕 y（自上而下）
+                  const sy1 = rect.top + rect.height * (1 - py / mh);
+                  const sy0 = rect.top + rect.height * (1 - (py + 1) / mh);
+                  for (let px = 0; px < mw; px++) {
+                    if (mb[(py * mw + px) * 4 + 3] < 40) continue;
+                    const sx0 = rect.left + rect.width * (px / mw);
+                    const sx1 = rect.left + rect.width * ((px + 1) / mw);
+                    markLocalBox(sx0, sy0, sx1, sy1);
+                  }
+                }
+                if (hit) {
+                  // 剪影边缘向内收 2 格（约 2.5px），避免半透明发丝/衣领边缘被多挖出黑边
+                  for (let pass = 0; pass < 2; pass++) {
+                    const src = new Uint8Array(occ);
+                    for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) {
+                      if (!src[y * GW + x]) continue;
+                      if (!src[(y - 1) * GW + x] || !src[(y + 1) * GW + x] || !src[y * GW + x - 1] || !src[y * GW + x + 1]) occ[y * GW + x] = 0;
+                    }
+                  }
+                  // 行扫描：每行连续段变成互不重叠的矩形，用 evenodd 从整屏里挖掉
+                  let d = 'M0 0 H' + FW + ' V' + FH + ' H0 Z';
+                  for (let y = 0; y < GH; y++) {
+                    let inRun = false, xs = 0;
+                    for (let x = 0; x <= GW; x++) {
+                      const on = x < GW && occ[y * GW + x];
+                      if (on && !inRun) { inRun = true; xs = x; }
+                      else if (!on && inRun) {
+                        inRun = false;
+                        const x0 = Math.round(xs / GW * FW), x1 = Math.round(x / GW * FW);
+                        const y0 = Math.round(y / GH * FH), y1 = Math.round((y + 1) / GH * FH);
+                        if (x1 > x0 && y1 > y0) d += ' M' + x0 + ' ' + y0 + ' H' + x1 + ' V' + y1 + ' H' + x0 + ' Z';
+                      }
+                    }
+                  }
+                  newClip = 'path(evenodd, "' + d + '")';
                 }
               }
             }
+            _lastMaskClip = newClip;
           }
+          clip = _lastMaskClip || '';
+        } else {
+          _lastMaskClip = ''; _lastMaskKey = '';
+          clip = '';
         }
       } catch (e2) { clip = ''; }
       if (tv._lastClip !== clip) { f.style.clipPath = clip; tv._lastClip = clip; }
@@ -378,7 +500,15 @@
       if (tv.audio && tv.audio.state === 'suspended') tv.audio.resume().catch(() => {});
     }
     if (tv.light) tv.light.intensity = tv.on ? 1.1 * tv.brightness : 0;
+    syncTvRoomGlow();
     tvUpdatePanel();
+  }
+  function syncTvRoomGlow() {
+    try {
+      const R = window.__V5Room || {};
+      if (R.tvLed) R.tvLed.visible = !!tv.on;
+      if (R.tvLight) R.tvLight.intensity = tv.on ? 0.55 * tv.brightness : 0;
+    } catch (e) {}
   }
   function ensureTvAudio() {
     try {
@@ -417,12 +547,12 @@
     if (official) {
       tv.screen = official;
       official.renderOrder = 5;
-      const mats = Array.isArray(official.material) ? official.material : [official.material];
-      mats.forEach((m) => { if (m) { m.depthTest = true; m.depthWrite = true; m.transparent = false; } });
+      // 官方电视关机时必须纯黑：彻底移除原静态雪山贴图和自发光，换成无光照的纯黑材质
+      const blackMat = new T.MeshBasicMaterial({ color: 0x000000, toneMapped: false });
+      official.material = blackMat;
     } else {
       const c = document.createElement('canvas'); c.width = 768; c.height = 432;
-      const x = c.getContext('2d'); x.fillStyle = '#050608'; x.fillRect(0, 0, 768, 432);
-      x.fillStyle = '#1b1f2a'; x.font = '20px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('• 关机', 384, 222);
+      const x = c.getContext('2d'); x.fillStyle = '#000000'; x.fillRect(0, 0, 768, 432);
       const tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding; tex.generateMipmaps = false;
       const plane = new T.Mesh(new T.PlaneGeometry(2.02, 1.17), new T.MeshBasicMaterial({ map: tex, toneMapped: false, depthTest: true, depthWrite: true }));
       plane.position.set(4.09, 1.72, -0.45); plane.rotation.y = -Math.PI / 2; plane.renderOrder = 5;
@@ -441,6 +571,7 @@
       $('#v54-float-close').onclick = () => fl.classList.remove('on');
       $('#v54-float-go').onclick = () => { const u = $('#v54-float-url').value.trim(); if (u) $('#v54-float-frame').setAttribute('src', u); };
     }
+    syncTvRoomGlow();
     tvLoad(TV_URL);
   }
   function openFloat() {
@@ -909,6 +1040,7 @@
     try {
       if (!tv.screen) buildTv();
       if (tv.light) tv.light.intensity = tv.on ? (lightsOff ? 1.9 : 1.1) * tv.brightness * (lightsOff ? 1 : 0.55) : 0;
+      syncTvRoomGlow();
       updateTvAudio();
       tvProjectFrame();
       if (tv.on && !tv._navBusy) {

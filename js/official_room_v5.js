@@ -253,36 +253,12 @@
   const tvZ=-0.45;
   // 电视背光氛围灯带
   const led=new T.Mesh(new T.PlaneGeometry(2.25,1.32),new T.MeshBasicMaterial({color:0xffb15f,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false}));
-  led.position.set(ROOM.x1-.025,1.72,tvZ); led.rotation.y=-Math.PI/2; root.add(led);
+  led.position.set(ROOM.x1-.025,1.72,tvZ); led.rotation.y=-Math.PI/2; led.visible=false; root.add(led);
   // 曲面 TV：把平面折成弧面
   function curvedScreen(w,h,curve){ const geo=new T.PlaneGeometry(w,h,28,1); const p=geo.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i); p.setZ(i,-(x*x)*curve); } geo.computeVertexNormals(); return geo; }
   const tv=new T.Group(); tv.position.set(ROOM.x1-.11,1.72,tvZ); tv.rotation.y=-Math.PI/2; root.add(tv);
-  const scrTex=canvasTex(1280,720,(x,w,h)=>{
-    // 天空
-    const g=x.createLinearGradient(0,0,0,h*.62); g.addColorStop(0,'#050d1d'); g.addColorStop(.45,'#102846'); g.addColorStop(.8,'#31516d'); g.addColorStop(1,'#8a6a5a'); x.fillStyle=g; x.fillRect(0,0,w,h*.62);
-    // 星空
-    for(let i=0;i<140;i++){ x.fillStyle=`rgba(220,232,255,${.15+.6*Math.random()})`; const r=Math.random()<.85?.9:1.6; x.beginPath(); x.arc(Math.random()*w,Math.random()*h*.36,r,0,7); x.fill(); }
-    // 月亮 + 月晕
-    const mx=w*.72,my=h*.2; const mg=x.createRadialGradient(mx,my,0,mx,my,190); mg.addColorStop(0,'rgba(210,228,255,.5)'); mg.addColorStop(.18,'rgba(140,175,225,.22)'); mg.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=mg; x.fillRect(mx-200,my-200,400,400);
-    x.fillStyle='#eef3ff'; x.beginPath(); x.arc(mx,my,31,0,7); x.fill(); x.fillStyle='rgba(150,170,205,.35)'; x.beginPath(); x.arc(mx-9,my-6,7,0,7); x.fill(); x.beginPath(); x.arc(mx+10,my+9,5,0,7); x.fill();
-    // 四层雪山（远→近）
-    function ridge(baseY,amp,color,seed,sharp){ x.beginPath(); x.moveTo(0,h); x.lineTo(0,baseY); for(let px=0;px<=w;px+=12){ const t=px/w; const n=Math.sin(t*7.3+seed)*.5+Math.sin(t*17.1+seed*2.7)*.28+Math.sin(t*33.7+seed*1.3)*.14; const peak=Math.pow(Math.abs(Math.sin(t*3.2+seed*1.7)),sharp); const y=baseY-amp*(0.55*n+0.45*peak)+amp*.3; x.lineTo(px,y); } x.lineTo(w,h); x.closePath(); x.fillStyle=color; x.fill(); }
-    ridge(h*.60,h*.32,'#4a5f78',.4,1.2); ridge(h*.615,h*.27,'#2c3e56',1.7,1.6); ridge(h*.63,h*.22,'#1a2a3d',2.6,2.0); ridge(h*.645,h*.13,'#0d1826',4.1,2.4);
-    // 雪顶高光
-    x.globalAlpha=.22; ridge(h*.605,h*.245,'#cfe0f2',1.7,1.6); x.globalAlpha=1;
-    // 湖面
-    const wg=x.createLinearGradient(0,h*.64,0,h); wg.addColorStop(0,'#20364e'); wg.addColorStop(.35,'#0e2136'); wg.addColorStop(1,'#06101c'); x.fillStyle=wg; x.fillRect(0,h*.64,w,h*.36);
-    x.globalAlpha=.32; x.save(); x.translate(0,h*1.30); x.scale(1,-1); ridge(h*.645,h*.11,'#7f9ab8',4.1,2.4); ridge(h*.63,h*.16,'#33485f',2.6,2.0); x.restore(); x.globalAlpha=1;
-    // 月光倒影
-    for(let i=0;i<90;i++){ const ry=h*.65+Math.random()*h*.33, rw=8+Math.random()*44*(1-(ry-h*.65)/(h*.36)*.5); x.fillStyle=`rgba(214,230,255,${.05+.28*Math.random()})`; x.fillRect(mx-rw/2+(Math.random()-.5)*60,ry,rw,1.4); }
-    // 岸边松林剪影
-    x.fillStyle='#040a12'; x.beginPath(); x.moveTo(0,h*.70); x.lineTo(0,h); x.lineTo(w,h); x.lineTo(w,h*.685); for(let i=32;i>=0;i--){ const px=i/32*w; const hh=18+Math.abs(Math.sin(i*1.7))*44*(1-i/40)+18; x.lineTo(px,h*.70-hh*.55); x.lineTo(px-9,h*.70-hh*.2); x.lineTo(px-16,h*.70); } x.closePath(); x.fill();
-    // 木屋暖灯
-    const hx=w*.22,hy=h*.655; x.fillStyle='#0a1018'; x.fillRect(hx-22,hy-16,44,22); x.beginPath(); x.moveTo(hx-30,hy-14); x.lineTo(hx,hy-34); x.lineTo(hx+30,hy-14); x.closePath(); x.fill(); x.fillStyle='#ffc46e'; x.fillRect(hx-8,hy-12,10,10); const cg=x.createRadialGradient(hx,hy-6,0,hx,hy-6,56); cg.addColorStop(0,'rgba(255,190,100,.42)'); cg.addColorStop(1,'rgba(255,190,100,0)'); x.fillStyle=cg; x.fillRect(hx-60,hy-66,120,120);
-    // 电影宽银幕上下黑边
-    x.fillStyle='#020408'; x.fillRect(0,0,w,44); x.fillRect(0,h-44,w,44);
-  });
-  const scrMat=new T.MeshStandardMaterial({map:scrTex,emissiveMap:scrTex,emissive:0xffffff,emissiveIntensity:.78,roughness:.42,metalness:.08});
+  // 电视素材：关机常态为纯黑屏（屏幕贴图/发光全部移除，开机后由 store_tv.js 的网页画面投射到屏上）
+  const scrMat=new T.MeshBasicMaterial({color:0x000000,toneMapped:false,roughness:1,metalness:0});
   const scr=new T.Mesh(curvedScreen(2.02,1.17,.055),scrMat); scr.position.z=0; tv.add(scr);
   const bezel=new T.Mesh(curvedScreen(2.07,1.22,.052),BLACK); bezel.position.z=-.012; tv.add(bezel);
   tvScreen=scr; tvBezel=bezel; tvGroup=tv;
@@ -313,7 +289,7 @@
   // 小枝绿植（lambert2 去白底）
   const leafImg=new Image(); leafImg.onload=()=>{ const c=document.createElement('canvas'); c.width=512; c.height=512; const x=c.getContext('2d'); x.drawImage(leafImg,0,0,512,512); const id=x.getImageData(0,0,512,512); const d=id.data; for(let i=0;i<d.length;i+=4){ const mn=Math.min(d[i],d[i+1],d[i+2]); if(mn>205){ d[i+3]=Math.max(0,(255-mn)*6); } } x.putImageData(id,0,0); const tex=new T.CanvasTexture(c); tex.encoding=T.sRGBEncoding; const pm=new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.2,side:T.DoubleSide,roughness:.85}); const pl=new T.Mesh(new T.PlaneGeometry(.5,.62),pm); pl.position.set(-.02,.93,-1.05); pl.rotation.set(.15,.5,.08); consoleG.add(pl); const pl2=pl.clone(); pl2.rotation.set(-.1,.5+.9,.1); pl2.scale.setScalar(.9); consoleG.add(pl2); }; leafImg.src=U+'lambert2.png';
   // TV 墙氛围灯
-  const tvLight=new T.PointLight(0xffb168,.55,3.2,2); tvLight.position.set(ROOM.x1-.6,1.55,tvZ); root.add(tvLight);
+  const tvLight=new T.PointLight(0xffb168,0,3.2,2); tvLight.position.set(ROOM.x1-.6,1.55,tvZ); root.add(tvLight);
 
   /* ---------- 绿植：角落大琴叶榕 + 后右角松枝装饰 ---------- */
   function bigPlant(x,z,scale=1){
@@ -394,6 +370,8 @@
     tvScreen:tvScreen,
     tvBezel:tvBezel,
     tvGroup:tvGroup,
+    tvLed:led,
+    tvLight:tvLight,
     get scene(){return scene;},
     view(name){ window.__v5RoomView && window.__v5RoomView(name); }
   };

@@ -85,7 +85,7 @@
       pano2: { target: [-0.2, 0.98, -0.9], theta: -0.55, phi: 1.30, radius: 4.9, fov: 52 },
       sofa:  { target: [0.55, 0.86, -2.35], theta: 0.55, phi: 1.36, radius: 2.7, fov: 44 },
       coffee:{ target: [0.50, 0.48, -1.55], theta: 0.45, phi: 1.05, radius: 1.9, fov: 38 },
-      tv:    { target: [3.9, 1.05, -0.45], theta: -1.48, phi: 1.50, radius: 3.85, fov: 42 },
+      tv:    { target: [3.9, 1.52, -0.45], theta: -1.10, phi: 1.43, radius: 3.15, fov: 44 },
       window:{ target: [-3.9, 1.42, -0.55], theta: 1.45, phi: 1.56, radius: 4.35, fov: 46 },
       lamp:  { target: [-1.65, 1.1, -2.65], theta: 0.55, phi: 1.42, radius: 2.5, fov: 40 },
       door:  { target: [-0.4, 1.25, 3.5], theta: 3.12, phi: 1.50, radius: 3.0, fov: 48 }

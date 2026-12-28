@@ -2596,7 +2596,7 @@
   }
 
   /* ---------------- 游戏内更新（应用内下载 + 自动安装） ---------------- */
-  const APP_VER = '5.0.0';
+  const APP_VER = '5.6.1';
   const UPDATE_REPO = 'Haku-Gen/WuZhongNanYou';
   const updateState = { tag: '', version: '', url: '', downloading: false, done: false, size: 0 };
   function verParts(v) { return String(v || '').replace(/^v/i, '').split(/[^0-9]+/).filter(Boolean).map(Number); }
