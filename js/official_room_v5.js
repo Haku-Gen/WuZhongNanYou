@@ -12,6 +12,23 @@
   const U='models/official/tex/scene/';
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const texLoader=new T.TextureLoader();
+  const V7U='models/v7/tex/';
+  const V7={};
+  function v7tex(name, rx, ry){
+    const key=name+'|'+rx+'|'+ry;
+    if(V7[key]) return V7[key];
+    const file=name.indexOf('.')>=0?name:name+'.jpg';
+    const t=texLoader.load(V7U+file, function(x){ x.encoding=T.sRGBEncoding; x.anisotropy=8; });
+    t.encoding=T.sRGBEncoding; t.anisotropy=8; t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(rx||1,ry||1);
+    V7[key]=t; return t;
+  }
+  function v7alpha(name){
+    if(V7[name]) return V7[name];
+    const t=texLoader.load(V7U+name, function(x){ x.encoding=T.sRGBEncoding; x.anisotropy=8; });
+    t.encoding=T.sRGBEncoding; t.anisotropy=8; t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
+    t.onUpdate=function(){ try{ t.image && (t.image.premultiplyAlpha=false); }catch(e){} };
+    V7[name]=t; return t;
+  }
 
   /* ---------- 统一灯光 / 渲染（只在切入官方客厅时应用） ---------- */
   function setupLights(){
@@ -70,7 +87,7 @@
     for(let i=-h;i<w+h;i+=90){ x.beginPath(); x.moveTo(i,60); x.lineTo(i+h,h-60); x.stroke(); x.beginPath(); x.moveTo(i,h-60); x.lineTo(i+h,60); x.stroke(); }
     for(let i=0;i<26000;i++){ x.fillStyle=`rgba(${Math.random()<.5?255:40},${Math.random()<.5?240:32},${Math.random()<.5?215:24},${rnd(.012,.035)})`; x.fillRect(rnd(0,w),rnd(0,h),2,2); }
   });
-  const rugMat=M(0xcabfae,.98,0,{map:rugTex});
+  const rugMat=M(0xf2e8d8,.97,0,{map:v7tex('rug',1,1)});
 
   /* ---------- 房间外壳 ---------- */
   // 地板：官方 4K 橡木地板贴图
@@ -81,6 +98,8 @@
   const borderM=M(0x3a2a1f,.48,.05,{map:texLoader.load(U+'lambert5.png')});
   box(ROOM.x1-ROOM.x0,.025,.12,borderM,0,.012,ROOM.z0+.1); box(ROOM.x1-ROOM.x0,.025,.12,borderM,0,.012,ROOM.z1-.1);
   box(.12,.025,ROOM.z1-ROOM.z0,borderM,ROOM.x0+.1,.012,(ROOM.z0+ROOM.z1)/2); box(.12,.025,ROOM.z1-ROOM.z0,borderM,ROOM.x1-.1,.012,(ROOM.z0+ROOM.z1)/2);
+  // v7：边条换为高清胡桃木贴图
+  borderM.map=v7tex('wood_walnut',1,1); borderM.color.set(0xb99b7b); borderM.roughness=.42; borderM.needsUpdate=true;
 
   // 墙面
   const W=ROOM.x1-ROOM.x0, D=ROOM.z1-ROOM.z0, H=ROOM.h, zc=(ROOM.z0+ROOM.z1)/2;
@@ -152,21 +171,23 @@
   box(fd,fw,winW+fw,fmBlack,wx,winY1,winZ); box(fd,fw,winW+fw,fmBlack,wx,winY0,winZ);
   box(fd*.6,fw*.55,winW,fmBlack,wx,winCY,winZ); box(fd*.6,winY1-winY0,fw*.55,fmBlack,wx,winCY,winZ);
   // 窗台
-  box(.26,.055,winW+.34,M(0x4a3b2d,.5,.05,{map:texLoader.load(U+'lambert5.png')}),ROOM.x0+.13,winY0-.02,winZ);
+  box(.26,.055,winW+.34,M(0xcbb195,.42,.05,{map:v7tex('wood_walnut',1,1)}),ROOM.x0+.13,winY0-.02,winZ);
   // 窗帘杆 + 侧帘 + 纱帘
   cyl(.022,.022,winW+.9,BRASS,ROOM.x0+.24,winY1+.26,winZ,Math.PI/2,0,0,16);
   sph(.05,BRASS,ROOM.x0+.24,winY1+.26,winZ-(winW+.9)/2); sph(.05,BRASS,ROOM.x0+.24,winY1+.26,winZ+(winW+.9)/2);
-  const curtainMat=M(0x8a7c6b,.96,0,{side:T.DoubleSide});
-  function drape(zc0,w,color,material){ const Hc=2.74; const geo=new T.PlaneGeometry(w,Hc,24,1); const pos=geo.attributes.position;
-    for(let i=0;i<pos.count;i++){ const px=pos.getX(i); pos.setZ(i, Math.sin(px*34)*0.052+Math.sin(px*15)*0.03); }
-    const m=new T.Mesh(geo,material||M(color,.96,0,{side:T.DoubleSide})); m.position.set(ROOM.x0+.26,2.80-Hc/2,zc0); m.rotation.y=Math.PI/2; m.castShadow=true; root.add(m); }
-  drape(winZ-winW/2-.20,.62,0x8a7c6b); drape(winZ+winW/2+.20,.62,0x8a7c6b);
+  const curtainMat=M(0xf2eadf,.95,0,{map:v7tex('curtain_linen',1,1.4),side:T.DoubleSide});
   const sheerMat=new T.MeshStandardMaterial({color:0xe9e1d4,roughness:.9,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false});
+  function drape(zc0,w,color,material){ const Hc=2.74; const geo=new T.PlaneGeometry(w,Hc,18,9); const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){ const px=pos.getX(i); pos.setZ(i, Math.sin(px*34)*0.052+Math.sin(px*15)*0.03); }
+    const m=new T.Mesh(geo,material||M(color,.96,0,{side:T.DoubleSide})); m.position.set(ROOM.x0+.26,2.80-Hc/2,zc0); m.rotation.y=Math.PI/2; m.castShadow=true; root.add(m);
+    m.userData.__v7Sway={type:'curtain', base:new Float32Array(pos.array), w:w, zc:zc0, phase:rnd(0,6), amp:material===sheerMat?0.045:0.022};
+    return m; }
+  drape(winZ-winW/2-.20,.62,0x8a7c6b,curtainMat); drape(winZ+winW/2+.20,.62,0x8a7c6b,curtainMat);
   drape(winZ-.68,.74,0xffffff,sheerMat); drape(winZ+.68,.74,0xffffff,sheerMat);
 
   /* ---------- 沙发（靠后墙） ---------- */
   const sofa=new T.Group(); sofa.position.set(.55,0,-2.86); root.add(sofa);
-  const sofaM=M(0x8d7f70,.96), sofaM2=M(0x7e7164,.97);
+  const sofaM=M(0xe2d8ca,.96,0,{map:v7tex('fabric_linen',1.8,1.4)}), sofaM2=M(0xc9bbaa,.97,0,{map:v7tex('fabric_linen',1.8,1.4)});
   box(2.62,.28,.96,sofaM,0,.24,0,0,0,0,sofa);
   rounded(2.62,.72,.24,.09,sofaM,0,.66,-.37,-.10,0,0,sofa);          // 靠背
   rounded(.26,.64,.96,.11,sofaM2,-1.31,.50,0,0,0,0,sofa);             // 左扶手
@@ -175,9 +196,9 @@
   for(const x of [-.86,0,.86]) rounded(.80,.46,.19,.07,sofaM,x,.83,-.23,-.15,0,0,sofa); // 背垫
   // 抱枕
   const p1=rounded(.46,.46,.15,.12,M(0xc7a473,.9),-.88,.79,-.02,-.28,.25,.10,sofa);
-  const p2=rounded(.44,.44,.15,.12,M(0x3d3833,.9),-.48,.76,.06,-.2,-.35,-.12,sofa);
+  const p2=rounded(.44,.44,.15,.12,M(0xd6c9b7,.86,0,{map:v7tex('leather',1,1)}),-.48,.76,.06,-.2,-.35,-.12,sofa);
   const p3=rounded(.48,.46,.15,.12,M(0xd9c9b2,.92),.98,.79,-.02,-.3,-.28,.13,sofa);
-  const p4=rounded(.40,.40,.14,.11,M(0x9b6c4a,.9),.55,.75,.10,-.22,.32,-.08,sofa);
+  const p4=rounded(.40,.40,.14,.11,M(0xc9b49b,.92,0,{map:v7tex('fabric_linen',1,1)}),.55,.75,.10,-.22,.32,-.08,sofa);
   // 金色细脚
   for(const x of [-1.18,1.18]) for(const z of [-.36,.36]) cyl(.022,.016,.14,BRASS,x,.07,z,0,0,0,14,null,sofa);
 
@@ -185,8 +206,7 @@
   const rug=new T.Mesh(new T.PlaneGeometry(4.5,3.05),rugMat); rug.rotation.x=-Math.PI/2; rug.position.set(.55,.012,-1.62); rug.receiveShadow=true; root.add(rug);
   const table=new T.Group(); table.position.set(.5,0,-1.55); root.add(table);
   const marbleMat=M(0xd8d0c4,.28,.05,{roughnessMap:canvasTex(256,256,(x,w,h)=>{ x.fillStyle='#888'; x.fillRect(0,0,w,h); x.strokeStyle='rgba(40,40,40,.35)'; x.lineWidth=1; for(let i=0;i<12;i++){ x.beginPath(); x.moveTo(rnd(0,w),0); x.bezierCurveTo(rnd(0,w),rnd(0,h),rnd(0,w),rnd(0,h),rnd(0,w),h); x.stroke(); } })});
-  const topTex=texLoader.load(U+'lambert5.png'); topTex.wrapS=topTex.wrapT=T.RepeatWrapping; topTex.repeat.set(1.4,1.4);
-  const topMat=M(0x6b5442,.4,.08,{map:topTex});
+  const topMat=M(0xffffff,.22,.03,{map:v7tex('marble',1,1)});
   cyl(.66,.66,.055,topMat,0,.44,0,0,0,0,48,null,table);
   const rim=new T.Mesh(new T.TorusGeometry(.665,.016,12,64),BRASS); rim.rotation.x=Math.PI/2; rim.position.y=.44; rim.castShadow=true; table.add(rim);
   cyl(.44,.44,.035,topMat,0,.20,0,0,0,0,36,null,table);
@@ -206,13 +226,13 @@
 
   /* ---------- 单人沙发（右前，侧对茶几） ---------- */
   const chair=new T.Group(); chair.position.set(2.55,0,-2.15); chair.rotation.y=-1.02; root.add(chair);
-  const boucle=M(0xc3b5a2,.98);
+  const boucle=M(0xe7dfd2,.98,0,{map:v7tex('fabric_linen',1.5,1.5)});
   box(.86,.24,.82,boucle,0,.25,0,0,0,0,chair);
   rounded(.86,.64,.22,.1,boucle,0,.64,-.32,-.13,0,0,chair);
   rounded(.2,.5,.8,.09,boucle,-.45,.45,0,0,0,0,chair); rounded(.2,.5,.8,.09,boucle,.45,.45,0,0,0,0,chair);
   rounded(.64,.15,.62,.05,M(0xb6a794,.98),0,.44,.03,0,0,0,chair);
   rounded(.58,.38,.16,.07,boucle,0,.76,-.17,-.15,0,0,chair);
-  rounded(.34,.34,.13,.1,M(0x7c5a42,.92),.12,.64,.04,-.2,.2,-.1,chair);
+  rounded(.34,.34,.13,.1,M(0xffffff,.84,0,{map:v7tex('leather',1,1)}),.12,.64,.04,-.2,.2,-.1,chair);
   for(const x of [-.34,.34]) for(const z of [-.3,.3]) cyl(.02,.014,.15,BRASS,x,.075,z,0,0,0,12,null,chair);
 
   /* ---------- 落地灯（左后，官方参考里的暖光） ---------- */
@@ -265,7 +285,7 @@
   box(.42,.04,.28,BLACK,0,-.64,-.05,0,0,0,tv);
   // 电视柜（沿右墙，长度沿 z）
   const consoleG=new T.Group(); consoleG.position.set(ROOM.x1-.27,0,tvZ); root.add(consoleG);
-  const cabM=M(0x9a765a,.5,.03,{map:texLoader.load(U+'lambert5.png')});
+  const cabM=M(0xd9c0a2,.46,.03,{map:v7tex('wood_walnut',1,1.6)});
   box(.52,.48,2.75,cabM,0,.31,0,0,0,0,consoleG);
   box(.56,.035,2.82,M(0x353638,.32,.08),0,.57,0,0,0,0,consoleG); // 石材台面
   // 柜门竖向胡桃木格栅
@@ -286,36 +306,45 @@
   // 摆件：黑胶/相框/小绿植/烛台
   painting(.34,.44,ROOM.x1-.06,1.22,tvZ+1.95,-Math.PI/2,(x,w,h)=>{ x.fillStyle='#d9cbb6'; x.fillRect(0,0,w,h); x.fillStyle='#4a3b33'; x.beginPath(); x.arc(w*.5,h*.42,w*.2,0,7); x.fill(); });
   const pvase=M(0xcfc4b4,.55,.02); cyl(.07,.1,.24,pvase,0,.71,-1.1,0,0,0,24,null,consoleG);
-  // 小枝绿植（lambert2 去白底）
-  const leafImg=new Image(); leafImg.onload=()=>{ const c=document.createElement('canvas'); c.width=512; c.height=512; const x=c.getContext('2d'); x.drawImage(leafImg,0,0,512,512); const id=x.getImageData(0,0,512,512); const d=id.data; for(let i=0;i<d.length;i+=4){ const mn=Math.min(d[i],d[i+1],d[i+2]); if(mn>205){ d[i+3]=Math.max(0,(255-mn)*6); } } x.putImageData(id,0,0); const tex=new T.CanvasTexture(c); tex.encoding=T.sRGBEncoding; const pm=new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.2,side:T.DoubleSide,roughness:.85}); const pl=new T.Mesh(new T.PlaneGeometry(.5,.62),pm); pl.position.set(-.02,.93,-1.05); pl.rotation.set(.15,.5,.08); consoleG.add(pl); const pl2=pl.clone(); pl2.rotation.set(-.1,.5+.9,.1); pl2.scale.setScalar(.9); consoleG.add(pl2); }; leafImg.src=U+'lambert2.png';
+  // v7：高清透明底小枝绿植（seedream 5.5 生成、已去白边）
+  (function(){
+    const pm=new T.MeshStandardMaterial({map:v7alpha('twig_leaf.png'),roughness:.82,alphaTest:.32,side:T.DoubleSide,transparent:false});
+    const geo=new T.PlaneGeometry(.46,.70);
+    for(let i=0;i<2;i++){
+      const pl=new T.Mesh(geo,pm); pl.position.set(-.02,.995,-1.05); pl.rotation.set(0.06,.75+i*Math.PI/2,0.04); pl.userData.__v7Sway={type:'leaf',baseAngleX:pl.rotation.x,baseAngleZ:pl.rotation.z,phase:i*1.7,amp:.035}; consoleG.add(pl);
+    }
+  })();
   // TV 墙氛围灯
   const tvLight=new T.PointLight(0xffb168,0,3.2,2); tvLight.position.set(ROOM.x1-.6,1.55,tvZ); root.add(tvLight);
 
   /* ---------- 绿植：角落大琴叶榕 + 后右角松枝装饰 ---------- */
   function bigPlant(x,z,scale=1){
     const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(scale); root.add(g);
-    const potM=M(0xc9c0b1,.62,.02), soilM=M(0x2a2119,.95);
+    const potM=M(0xcac1b2,.55,.02), soilM=M(0x2a2119,.95);
     cyl(.25,.2,.42,potM,0,.21,0,0,0,0,28,null,g); cyl(.225,.225,.02,soilM,0,.425,0,0,0,0,24,null,g);
-    const stemM=M(0x4e3a29,.8);
-    function stem(px,pz,h,lean){ const s=cyl(.022,.032,h,stemM,px,h/2+.4,pz,0,0,lean,12,null,g); return s; }
-    stem(0,0,1.25,.04); stem(.12,0,1.0,-.18).position.set(.08,.9,0);
-    const leafM=M(0x183122,.7,.02,{side:T.DoubleSide}), leafM2=M(0x224230,.66,.02,{side:T.DoubleSide});
-    const leafGeo=new T.SphereGeometry(.26,16,10); leafGeo.scale(1,1.55,.07);
-    const spots=[[0,1.55,0],[-.28,1.38,.08],[.3,1.42,.06],[-.12,1.12,.28],[.26,1.18,-.18],[-.34,1.02,-.14],[.08,1.62,-.2],[.36,1.58,.08],[-.24,1.62,.16],[.12,1.35,-.3],[-.08,.96,.34]];
-    spots.forEach((p,i)=>{ const l=new T.Mesh(leafGeo,i%2?leafM:leafM2); l.position.set(p[0],p[1],p[2]); l.rotation.set(rnd(-.4,.4),rnd(0,6.28),rnd(-.9,.9)); l.castShadow=true; g.add(l);
-      const st=cyl(.008,.008,.28,stemM,p[0]*.55,p[1]-.12,p[2]*.55,0,0,0,8,null,g); st.rotation.z=-p[0]*1.1; });
+    const pm=new T.MeshStandardMaterial({map:v7alpha('fiddle_leaf.png'),roughness:.86,alphaTest:.34,side:T.DoubleSide,transparent:false});
+    const geo=new T.PlaneGeometry(1.28,1.96);
+    for(let i=0;i<3;i++){
+      const pl=new T.Mesh(geo,pm); pl.position.set(0,.44+.98,0); pl.rotation.y=i*Math.PI/3+0.2; pl.castShadow=true; pl.receiveShadow=false;
+      pl.userData.__v7Sway={type:'leaf',baseAngleX:0,baseAngleZ:0,phase:i*2.1+x,amp:.018};
+      g.add(pl);
+    }
     return g;
   }
   bigPlant(-3.72,3.0,1.0);
   bigPlant(3.35,2.45,.95);
-  // 后右角装饰松枝（lambert3 黑底转透明）
-  const pineImg=new Image(); pineImg.onload=()=>{ const c=document.createElement('canvas'); c.width=512; c.height=1024; const x=c.getContext('2d'); x.drawImage(pineImg,0,0,512,1024); const id=x.getImageData(0,0,512,1024); const d=id.data; for(let i=0;i<d.length;i+=4){ const mx=Math.max(d[i],d[i+1],d[i+2]); if(mx<28){ d[i+3]=0; } else d[i+3]=Math.min(255,mx*2.4); } x.putImageData(id,0,0); const tex=new T.CanvasTexture(c); tex.encoding=T.sRGBEncoding; const pm=new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.28,side:T.DoubleSide,roughness:.9}); const g=new T.Group(); g.position.set(3.3,0,-3.0); root.add(g);
-    const pot=M(0x6f6559,.8,.02); cyl(.17,.21,.32,pot,0,.16,0,0,0,0,24,null,g);
-    for(let i=0;i<3;i++){ const pl=new T.Mesh(new T.PlaneGeometry(.9,1.5),pm); pl.position.set(0,1.05,0); pl.rotation.y=i*Math.PI/3; pl.castShadow=true; g.add(pl); }
-  }; pineImg.src=U+'lambert3.png';
+  // 后右角装饰松枝：v7 改用高清透明 PNG 交叉叶片
+  (function(){
+    const g=new T.Group(); g.position.set(3.3,0,-3.0); root.add(g);
+    const pot=M(0x6f6559,.8,.02); cyl(.17,.21,.32,pot,0,.16,0,0,0,0,24,null,g); cyl(.15,.15,.018,M(0x2a2119,.95),0,.315,0,0,0,0,20,null,g);
+    const pm=new T.MeshStandardMaterial({map:v7alpha('twig_leaf.png'),roughness:.86,alphaTest:.32,side:T.DoubleSide,transparent:false});
+    const geo=new T.PlaneGeometry(.92,1.40);
+    for(let i=0;i<3;i++){ const pl=new T.Mesh(geo,pm); pl.position.set(0,1.02,0); pl.rotation.y=i*Math.PI/3; pl.castShadow=true; pl.userData.__v7Sway={type:'leaf',baseAngleX:0,baseAngleZ:0,phase:i*1.9+0.6,amp:.022}; g.add(pl); }
+  })();
 
   /* ---------- 吊灯 / 射灯 / 前墙与门 ---------- */
   const pend=new T.Group(); pend.position.set(.35,2.62,-.9); root.add(pend);
+  pend.userData.__v7Sway={type:'pendant',baseRotZ:0,baseRotX:0,phase:0.4,amp:.028};
   cyl(.012,.012,.38,DARKBRASS,0,.18,0,0,0,0,12,null,pend);
   const ring=new T.Mesh(new T.TorusGeometry(.34,.018,12,48),BRASS); ring.rotation.x=Math.PI/2; pend.add(ring);
   for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const b=sph(.035,new T.MeshBasicMaterial({color:0xffe3b4}),Math.cos(a)*.34,0,Math.sin(a)*.34,1,1.3,1,pend); }
@@ -330,7 +359,7 @@
 
   // 前墙：胡桃木门 + 门套 + 挂衣钩 + 全身镜
   const door=new T.Group(); door.position.set(-2.6,0,ROOM.z1-.06); root.add(door);
-  box(1.02,2.18,.07,M(0x3b2a20,.5,.04,{map:texLoader.load(U+'lambert5.png')}),0,1.09,0,0,0,0,door);
+  box(1.02,2.18,.07,M(0xcbb195,.46,.04,{map:v7tex('wood_walnut',1,1.6)}),0,1.09,0,0,0,0,door);
   box(1.22,.1,.1,trimMat,0,2.23,0,0,0,0,door); box(.1,2.25,.1,trimMat,-.56,1.12,0,0,0,0,door); box(.1,2.25,.1,trimMat,.56,1.12,0,0,0,0,door);
   for(let i=0;i<2;i++) for(let j=0;j<3;j++) panelFrame(.38,.58, -2.6+(i-.5)*.46, .42+j*.7, ROOM.z1-.1, Math.PI);
   cyl(.028,.028,.1,BRASS,.38,1.05,.07,Math.PI/2,0,0,16,null,door);
@@ -342,6 +371,7 @@
   const entry=new T.Group(); entry.position.set(1.3,0,ROOM.z1-.28); root.add(entry);
   box(1.7,.72,.42,cabM,0,.36,0,0,0,0,entry); box(1.76,.035,.46,M(0x211915,.3,.08),0,.735,0,0,0,0,entry);
   cyl(.11,.14,.34,M(0xd9cfc0,.5,.02),-.4,.92,0,0,0,0,24,null,entry); // 花瓶
+  (function(){ const pm=new T.MeshStandardMaterial({map:v7alpha('twig_leaf.png'),roughness:.84,alphaTest:.32,side:T.DoubleSide,transparent:false}); for(let i=0;i<2;i++){ const pl=new T.Mesh(new T.PlaneGeometry(.5,.76),pm); pl.position.set(-.4,1.48,0); pl.rotation.y=i*Math.PI/2+.3; pl.userData.__v7Sway={type:'leaf',baseAngleX:0,baseAngleZ:0,phase:i*1.3,amp:.032}; entry.add(pl); } })();
   sph(.16,M(0xd9cfc0,.55,.02),.45,.9,0,1,.9,1,entry);
   // 壁灯（前墙）
   const wallLamp=[[-3.6,2.25,ROOM.z1-.08],[3.6,2.25,ROOM.z1-.08]];

@@ -175,7 +175,7 @@
   }
 
   function sceneName(id) {
-    return id === 'official' ? '官方客厅 3D' : id === 'indoor' ? '客厅' : id === 'ruin' ? '废弃楼房' : '默认房间';
+    return id === 'official' ? '自建客厅 3D' : id === 'indoor' ? '客厅' : id === 'ruin' ? '废弃楼房 3D' : '默认房间';
   }
 
   function applyStage() {
@@ -1118,13 +1118,13 @@
   function renderScene() {
     let h = '<div class="sec"><div class="sec-title">官方场景 <span>官方原图 + 真 3D 客厅</span></div>';
     h += '<div class="grid scenes">';
-    h += sceneCard('official', '官方客厅 3D', '可旋转镜头 · 可行走');
+    h += sceneCard('official', '自建客厅 3D', '原创 3D 客厅 · 可旋转镜头 · 可行走');
     h += sceneCard('custom', '自定义场景', '创造模式 · 可编辑房间');
     h += sceneCard('default', '默认房间', 'T_Scene_Default');
     h += sceneCard('indoor', '客厅', 'T_Scene_Indoor');
-    h += sceneCard('ruin', '废弃楼房', 'T_Scene_Ruin_512');
+    h += sceneCard('ruin', '废弃楼房 3D', '官方场景 3D 重建 · 可旋转镜头 · 可行走');
     h += '</div>';
-    h += '<p class="hint">「官方客厅 3D」为官方资源 1:1 重建的真 3D 客厅：拖动即可旋转镜头、双指缩放，点右下「移动」或 WASD 可在客厅里走动。其余三套为官方场景底图；更多场景可在「资源 → DLC 扩展包」导入。</p></div>';
+    h += '<p class="hint">「自建客厅 3D」与「废弃楼房 3D」都是真 3D 场景：拖动即可旋转镜头、双指缩放，点右下「移动」或 WASD 可在场景里走动。废弃楼房按官方场景重建了破窗、梁柱、瓦砾与窗光；其余为旧版底图场景。</p></div>';
     return h;
   }
 
@@ -2596,7 +2596,7 @@
   }
 
   /* ---------------- 游戏内更新（应用内下载 + 自动安装） ---------------- */
-  const APP_VER = '5.6.1';
+  const APP_VER='5.7.0';
   const UPDATE_REPO = 'Haku-Gen/WuZhongNanYou';
   const updateState = { tag: '', version: '', url: '', downloading: false, done: false, size: 0 };
   function verParts(v) { return String(v || '').replace(/^v/i, '').split(/[^0-9]+/).filter(Boolean).map(Number); }

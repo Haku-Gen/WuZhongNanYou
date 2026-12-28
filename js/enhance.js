@@ -661,7 +661,7 @@
   function apply2DBackground(av) {
     try {
       const id = av.sceneId || 'default';
-      if (id === 'official' || !av.scene) return;
+      if (id === 'official' || id === 'ruin' || !av.scene) return;
       const url = BG_2D[id]; if (!url) return;
       let rec = bg2dCache[url];
       if (!rec) {
@@ -1034,30 +1034,84 @@
     });
     av.__tieMeshes = list;
   }
-  function applyTiePhysics(av, t, w) {
+  function physSpring(st, target, k, c, dt, lim) {
+    if (!st) return 0;
+    st.v += (-k * (st.x - target) - c * st.v) * dt;
+    st.x += st.v * dt;
+    if (lim && Math.abs(st.x) > lim) { st.x = st.x > 0 ? lim : -lim; st.v *= -0.32; }
+    return st.x;
+  }
+  function ensureClothPhys(av) {
+    const key = (av.currentOutfit || []).join(',');
+    if (av.__clothPhys && av.__clothPhysKey === key) return av.__clothPhys;
+    const list = [];
+    const parts = av.parts || {};
+    Object.keys(parts).forEach((k) => {
+      if (k.indexOf('cloth_') !== 0) return;
+      const p = parts[k]; if (!p || !p.scene || !p.scene.traverse) return;
+      p.scene.traverse((o) => {
+        if (!(o.isMesh || o.isSkinnedMesh) || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        if (o.userData.__tieBase) return;
+        const m = o.material; if (m && /领带|tie/i.test(m.name || '')) return;
+        if (o.userData.__v7Cloth) { list.push(o.userData.__v7Cloth); return; }
+        const pos = o.geometry.attributes.position, n = pos.count, base = new Float32Array(n * 3);
+        let minY = Infinity, maxY = -Infinity;
+        for (let i = 0; i < n; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          base[i * 3] = x; base[i * 3 + 1] = y; base[i * 3 + 2] = z;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+        if (!(maxY - minY > 0.08) || n < 24) return;
+        const D = { mesh: o, pos, base, minY, maxY, span: maxY - minY };
+        o.userData.__v7Cloth = D; list.push(D);
+      });
+    });
+    av.__clothPhys = list; av.__clothPhysKey = key;
+    return list;
+  }
+  function applyClothPhysics(av, sp, t, w, dt) {
+    const list = ensureClothPhys(av);
+    if (!list || !list.length) return;
+    av.__cpFrame = (av.__cpFrame || 0) + 1;
+    if (av.__cpFrame % 2) return;
+    const lateral = sp.hairL.x + Math.sin(t * 2.6) * 0.004 * (0.3 + w) + Math.sin(t * 7.1) * 0.006 * w;
+    const fwd = sp.hairF.x + Math.cos(t * 2.1) * 0.004 * (0.3 + w) + Math.sin(t * 8.3) * 0.007 * w;
+    for (let k = 0; k < list.length; k++) {
+      const D = list[k], pos = D.pos, base = D.base;
+      const hemTop = D.maxY - D.span * 0.24;
+      for (let i = 0; i < pos.count; i++) {
+        const by = base[i * 3 + 1];
+        if (by > hemTop) continue;
+        const u = clamp((D.maxY - by) / D.span, 0, 1);
+        const s = u * u;
+        pos.setXYZ(i,
+          base[i * 3] + clamp(lateral, -0.05, 0.05) * s * 1.6,
+          by,
+          base[i * 3 + 2] + clamp(fwd, -0.05, 0.05) * s * 1.6);
+      }
+      pos.needsUpdate = true;
+    }
+  }
+  function applyTiePhysics(av, t, w, dt, sp) {
     const list = av.__tieMeshes;
     if (!list || !list.length) return;
+    const s = sp.tieL, sf = sp.tieF;
     for (let k = 0; k < list.length; k++) {
       const m = list[k], D = m.userData.__tieBase;
       if (!D) continue;
       const pos = m.geometry.attributes.position, base = D.pos;
       const h = Math.max(0.02, D.maxY - D.minY);
-      // 重力摆：绕领带顶端做左右（Z 轴）+ 极小幅前后（X 轴）摆动，底端永远最低、不会斜着飘起来
-      const angZ = Math.sin(t * 1.55) * 0.035 + Math.sin(t * 2.4) * 0.012 + w * Math.sin(t * 6.0) * 0.085;
-      const angX = Math.sin(t * 1.25 + 1.0) * 0.012 + w * Math.sin(t * 5.2) * 0.03;
-      const cz = Math.cos(angZ), sz = Math.sin(angZ), cx = Math.cos(angX), sx = Math.sin(angX);
       for (let i = 0; i < pos.count; i++) {
         const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
-        const f = clamp((D.maxY - by) / h, 0, 1);
-        const a = angZ * f, ax = angX * f;
-        // 以顶端为 pivot 的二维摆动（x 为左右，y 为向下）：自然下垂
-        let x = bx * Math.cos(a) + (by - D.pivotY) * Math.sin(a) * 0.0; // keep x mostly from base; use displacement form below
-        const dx = (by - D.pivotY) * Math.sin(a) * 0.0;
-        // displacement: bottom moves opposite to pivot; simpler & stable: shear by angle
-        x = bx + Math.sin(a) * (D.maxY - by) * 0.45;
-        let y = by - (1 - Math.cos(a)) * (D.maxY - by) * 0.25;
-        let z = bz + Math.sin(ax) * (D.maxY - by) * 0.25;
-        pos.setXYZ(i, x, y, z);
+        const u = clamp((D.maxY - by) / h, 0, 1);
+        // 领带是柔性链：越往下摆幅越大（u^1.35），双轴弹簧摆动 + 行走时的微风颤动
+        const uu = Math.pow(u, 1.35);
+        const flutterX = Math.sin(t * 7.2 + u * 4.2) * 0.006 * (0.25 + w) * uu;
+        const flutterZ = Math.sin(t * 8.6 + u * 5.0) * 0.007 * (0.25 + w) * uu;
+        const dx = Math.sin(s.x) * uu * h * 0.92 + flutterX;
+        const dz = Math.sin(sf.x) * uu * h * 0.92 + flutterZ;
+        const dy = -(1 - Math.cos(Math.min(1.2, Math.abs(s.x) + Math.abs(sf.x)))) * u * h * 0.16;
+        pos.setXYZ(i, bx + dx, by + dy, bz + dz);
       }
       pos.needsUpdate = true;
     }
@@ -1078,13 +1132,11 @@
     av.__hairPhys = { key, meshes };
     av.__hairPhysVer = av.__hairVer || 0;
   }
-  function applyHairPhysics(av, t, w) {
+  function applyHairPhysics(av, t, w, dt, sp) {
     const key = av.currentHair || 'hair1';
     const p = av.parts && av.parts[key];
     if (!p || !p.scene) return;
     if (!av.__hairPhys || av.__hairPhys.key !== key || av.__hairPhysVer !== (av.__hairVer || 0)) buildHairPhys(av, p, key);
-    av.__hpFrame = (av.__hpFrame || 0) + 1;
-    if (av.__hpFrame % 2) return;
     const list = av.__hairPhys.meshes;
     for (let k = 0; k < list.length; k++) {
       const D = list[k], pos = D.pos, base = D.base;
@@ -1094,8 +1146,10 @@
         const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
         if (by > tipStart) continue;
         const f = clamp((tipStart - by) / (tipStart - D.minY || 1), 0, 1);
-        const a = (0.0012 + w * 0.005) * f;
-        pos.setXYZ(i, bx + Math.sin(t * 1.9 + by * 18) * a + Math.sin(t * 6.0) * a * w * 0.6, by, bz + Math.cos(t * 1.5 + bx * 16) * a * 0.7);
+        const ff = f * f;
+        const swayX = sp.hairL.x * 2.4 + Math.sin(t * 1.8 + by * 17) * 0.0014 + Math.sin(t * 6.2 + by * 21) * 0.0012 * w;
+        const swayZ = sp.hairF.x * 2.0 + Math.cos(t * 1.5 + bx * 16) * 0.0012 + Math.sin(t * 7.0 + bx * 19) * 0.0012 * w;
+        pos.setXYZ(i, bx + swayX * ff, by, bz + swayZ * ff);
       }
       pos.needsUpdate = true;
     }
@@ -1108,41 +1162,94 @@
   }
   function applyPhysics(av, dt) {
     if (!av.body || !av.body.bones) return;
+    dt = Math.min(0.05, Math.max(0.004, dt || 0.016));
     let phys = { chest: true, hip: true, penis: true, hair: true, cloth: true };
     try { const st = window.__ling && window.__ling.state(); if (st && st.look && st.look.phys) phys = st.look.phys; } catch (e) {}
     const on = (k) => phys[k] !== false;
     const mv = window.__move21 && window.__move21.state;
     const ph = av.__phys || (av.__phys = { t: 0, walk: 0 });
-    ph.t += dt || 0;
+    ph.t += dt;
     const moving = mv && mv.moving ? 1 : 0;
-    ph.walk += (moving - ph.walk) * Math.min(1, (dt || 0) * 4);
+    ph.walk += (moving - ph.walk) * Math.min(1, dt * 4);
     const t = ph.t, w = ph.walk;
-    const add = (name, axis, ang) => { const b = av.body.bones[name]; if (!b || Math.abs(ang) < 1e-5) return; b.quaternion.multiply(new T.Quaternion().setFromAxisAngle(axis, ang)); };
-    const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
+
+    // --- 真实运动驱动：从 groupOffset / groupYaw / 身体起伏求速度、加速度、转身角速度 ---
+    const go = av.groupOffset || { x: 0, z: 0 };
+    const yaw = av.groupYaw || 0;
+    const rootY = av.modelRoot ? av.modelRoot.position.y : 0;
+    let prev = ph.prev;
+    if (!prev) prev = ph.prev = { x: go.x, z: go.z, yaw: yaw, rootY: rootY, vx: 0, vz: 0, vyaw: 0, vy: 0, ax: 0, az: 0, ayaw: 0, ay: 0 };
+    const vx = (go.x - prev.x) / dt, vz = (go.z - prev.z) / dt, vyaw = (yaw - prev.yaw) / dt, vy = (rootY - prev.rootY) / dt;
+    const sm = Math.min(1, dt * 14);
+    const vxs = prev.vx + (vx - prev.vx) * sm, vzs = prev.vz + (vz - prev.vz) * sm;
+    const vyaws = prev.vyaw + (vyaw - prev.vyaw) * sm, vys = prev.vy + (vy - prev.vy) * sm;
+    const ax = clamp((vxs - prev.vx) / dt, -14, 14), az = clamp((vzs - prev.vz) / dt, -14, 14);
+    const ayaw = clamp((vyaws - prev.vyaw) / dt, -12, 12), ay = clamp((vys - prev.vy) / dt, -16, 16);
+    prev.x = go.x; prev.z = go.z; prev.yaw = yaw; prev.rootY = rootY;
+    prev.vx = vxs; prev.vz = vzs; prev.vyaw = vyaws; prev.vy = vys;
+    // 转为角色本地坐标：右 = (cos, -sin)，前 = (sin, cos)
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const axLocal = ax * cy - az * sy;
+    const azLocal = ax * sy + az * cy;
+    // 角速度带来的离心加速度
+    const cYaw = clamp(vyaws * 0.22 + ayaw * 0.02, -0.9, 0.9);
+    const sp = av.__physSpring || (av.__physSpring = {
+      tieL: { x: 0, v: 0 }, tieF: { x: 0, v: 0 }, hairL: { x: 0, v: 0 }, hairF: { x: 0, v: 0 },
+      chest: { x: 0, v: 0 }, hip: { x: 0, v: 0 }
+    });
+    const isMoving = w > 0.05;
+    // 领带：加速度反向滞后 + 转身离心 + 微风；阻尼弹簧（约 2Hz 固有频率）
+    const tieTargetL = clamp(-axLocal * 0.040 - cYaw * 0.09 + (isMoving ? Math.sin(t * 6.4) * 0.055 * w : 0), -0.42, 0.42);
+    const tieTargetF = clamp(-azLocal * 0.038 + (isMoving ? Math.sin(t * 5.3 + 0.7) * 0.040 * w : Math.sin(t * 1.35) * 0.018), -0.36, 0.36);
+    physSpring(sp.tieL, tieTargetL, 145, 7.2, dt, 0.62);
+    physSpring(sp.tieF, tieTargetF, 130, 7.0, dt, 0.55);
+    // 头发：转身甩动 + 走动重心变化
+    physSpring(sp.hairL, clamp(-axLocal * 0.020 - cYaw * 0.11, -0.16, 0.16), 46, 4.2, dt, 0.30);
+    physSpring(sp.hairF, clamp(-azLocal * 0.018 + Math.sin(t * 1.6) * 0.006, -0.14, 0.14), 40, 4.0, dt, 0.26);
+    // 胸臀抖动：由垂直加速度/落步冲击驱动弹簧
+    const bounce = clamp(-ay * 0.55 + Math.sin(t * 5.2) * 0.05 * w, -0.12, 0.12);
+    physSpring(sp.chest, bounce, 82, 5.6, dt, 0.22);
+    physSpring(sp.hip, bounce * 0.9 + clamp(-cYaw * 0.08, -0.08, 0.08), 66, 5.0, dt, 0.20);
+
+    const gq = new T.Quaternion();
+    if (av.group) av.group.getWorldQuaternion(gq); else gq.identity();
+    const rightAxis = new T.Vector3(1, 0, 0).applyQuaternion(gq).normalize();
+    const add = (name, worldAxis, ang) => {
+      if (Math.abs(ang) < 1e-5) return;
+      const b = av.body.bones[name]; if (!b) return;
+      const ax2 = worldAxis.clone();
+      if (b.parent) { b.parent.updateWorldMatrix(true, false); const pq = new T.Quaternion(); b.parent.getWorldQuaternion(pq); ax2.applyQuaternion(pq.invert()).normalize(); }
+      b.quaternion.multiply(new T.Quaternion().setFromAxisAngle(ax2, ang));
+      if (b.updateMatrix) b.updateMatrix();
+    };
+    const X = rightAxis, Z = new T.Vector3(0, 0, 1);
     const sj = av.shapeValues || {};
     const kHip = 1.6 * clamp(num(sj.hipJiggle, 0.6), 0, 1);
     const kChest = 1.6 * clamp(num(sj.chestJiggle, 0.6), 0, 1);
     const kPenis = 1.6 * clamp(num(sj.penisJiggle, 0.6), 0, 1);
     if (on('hip')) {
-      const a = (Math.sin(t * 2.1) * 0.012 + Math.sin(t * 5.0) * 0.05 * w) * kHip;
-      add('pigu_l', X, a); add('pigu_r', X, -a * 0.9);
+      add('pigu_l', X, sp.hip.x * kHip);
+      add('pigu_r', X, sp.hip.x * kHip * 0.85 + sp.hairL.x * 0.08 * kHip);
     }
     if (on('chest')) {
-      const a = (Math.sin(t * 1.6) * 0.010 + Math.sin(t * 4.4) * 0.032 * w) * kChest;
+      const a = sp.chest.x * kChest;
       add('c_breast_01_l', X, a); add('c_breast_01_r', X, a);
-      add('c_breast_02_l', X, a * 0.7); add('c_breast_02_r', X, a * 0.7);
+      add('c_breast_02_l', X, a * 0.72); add('c_breast_02_r', X, a * 0.72);
     }
     if (on('penis')) {
       const hardv = av.__erect ? av.__erect.cur : 0;
       const kw = (0.55 + 0.45 * (1 - hardv)) * kPenis;
-      const a = (Math.sin(t * 2.2) * 0.02 + w * 0.075 * Math.sin(t * 6.5)) * kw;
+      const a = (sp.chest.x * 0.5 + sp.hairF.x * 0.4 + w * 0.05 * Math.sin(t * 6.5)) * kw;
       add('c_root_x_001', X, a);
-      add('c_root_x_001', Z, Math.sin(t * 1.5) * 0.016 * kw);
-      // 睾丸/根部随步伐小幅摆动
-      add('c_root_x_002', X, Math.sin(t * 2.6 + 0.6) * 0.018 * w * kw);
+      add('c_root_x_001', Z, sp.hairL.x * 0.25 * kw + Math.sin(t * 1.5) * 0.010 * kw);
+      add('c_root_x_002', X, sp.hip.x * 0.5 * kw);
     }
-    if (on('cloth')) { if (!av.__tieMeshes || av.__tieOutfitKey !== (av.currentOutfit || []).join(',')) ensureTieData(av); applyTiePhysics(av, t, w); }
-    if (on('hair')) applyHairPhysics(av, t, w);
+    if (on('cloth')) {
+      if (!av.__tieMeshes || av.__tieOutfitKey !== (av.currentOutfit || []).join(',')) ensureTieData(av);
+      applyTiePhysics(av, t, w, dt, sp);
+      try { applyClothPhysics(av, sp, t, w, dt); } catch (e) {}
+    }
+    if (on('hair')) applyHairPhysics(av, t, w, dt, sp);
     else if (av.__hairPhys) restoreHairPhys(av);
   }
 

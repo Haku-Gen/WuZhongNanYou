@@ -16,8 +16,9 @@
   /* ---------- 官方客厅 ---------- */
   try { if (window.__V5RoomBuild) window.__V5RoomBuild(av); } catch (e) { console.warn('[v5] room build', e); }
   const ROOM_BOX = { minX: -4.0, maxX: 4.0, minZ: -3.1, maxZ: 3.32, maxY: 2.88 };
+  const RUIN_BOX = { minX: -4.45, maxX: 4.45, minZ: -2.85, maxZ: 3.15, maxY: 4.1 };
 
-  function roomActive() { return !!(window.__V5Room && window.__V5Room.active); }
+  function roomActive() { return !!((window.__V5Room && window.__V5Room.active) || (window.__V7Ruin && window.__V7Ruin.active)); }
   function applyRoomLightsForOld() { /* 旧场景由 original setScene 重置 */ }
 
   const origSetScene = P.setScene;
@@ -25,6 +26,7 @@
     const next = id || 'default';
     // 先按旧逻辑清空场景/灯光（传 default 会重置成紫调，随后官方客厅接管）
     if (next === 'official') {
+      try { if (window.__V7Ruin && window.__V7Ruin.active) window.__V7Ruin.deactivate(); } catch (e) {}
       const keepMove = this.groupOffset ? this.groupOffset.clone() : null;
       origSetScene.call(this, 'default');
       this.sceneId = 'official';
@@ -42,9 +44,24 @@
       this.mode = 'orbit';
       this.ground();
       if (window.__move21) window.__move21.reset();
-      this.log('场景 → 官方客厅 3D（可旋转镜头 / 可走动）');
+      this.log('场景 → 自建客厅 3D（可旋转镜头 / 可走动）');
+    } else if (next === 'ruin') {
+      try { if (window.__V5Room && window.__V5Room.ready) window.__V5Room.deactivate(); } catch (e) {}
+      origSetScene.call(this, 'default');
+      this.sceneId = 'ruin';
+      try { if (window.__V7Ruin && window.__V7Ruin.activate) window.__V7Ruin.activate(); } catch (e) { console.warn('[v7] ruin activate', e); }
+      this.clampBox = RUIN_BOX;
+      this._v5YOff = 0; this._v5FreeCam = false;
+      this.target.set(0, 1.08, 0); this.pan.set(0, 0, 0);
+      this.theta = 0.18; this.phi = 1.38; this.radius = 4.1;
+      this.camera.fov = 48; this.camera.updateProjectionMatrix();
+      this.mode = 'orbit';
+      this.ground();
+      if (window.__move21) window.__move21.reset();
+      this.log('场景 → 废弃楼房 3D（官方场景重建 · 可旋转镜头 / 可走动）');
     } else {
       if (window.__V5Room && window.__V5Room.ready) window.__V5Room.deactivate();
+      try { if (window.__V7Ruin && window.__V7Ruin.active) window.__V7Ruin.deactivate(); } catch (e) {}
       this.clampBox = null;
       this.sceneId = next;
       origSetScene.call(this, next);
@@ -73,10 +90,12 @@
   // 方便验收的镜头预设（仍走旧版相机控制，不改死镜头）
   window.__v5RoomView = function (name) {
     if (!roomActive()) {
-      try { API.setScene('official'); } catch (e) {}
+      try { API.setScene(name && String(name).indexOf('ruin') === 0 ? 'ruin' : 'official'); } catch (e) {}
     }
     const tx = av.groupOffset ? av.groupOffset.x : 0, tz = av.groupOffset ? av.groupOffset.z : 0;
-    const cfg = {
+    let cfg = null;
+    if (window.__V7Ruin && window.__V7Ruin.active) cfg = (window.__V7Ruin.views || {})[name] || null;
+    if (!cfg) cfg = ({
       full:  { target: [tx, 1.05, tz], theta: 0, phi: 1.43, radius: 3.6, fov: 36 },
       near:  { target: [tx, 1.28, tz], theta: 0, phi: 1.46, radius: 2.0, fov: 36 },
       bust:  { target: [tx, 1.46, tz], theta: 0, phi: 1.52, radius: 1.35, fov: 32 },
@@ -89,7 +108,7 @@
       window:{ target: [-3.9, 1.42, -0.55], theta: 1.45, phi: 1.56, radius: 4.35, fov: 46 },
       lamp:  { target: [-1.65, 1.1, -2.65], theta: 0.55, phi: 1.42, radius: 2.5, fov: 40 },
       door:  { target: [-0.4, 1.25, 3.5], theta: 3.12, phi: 1.50, radius: 3.0, fov: 48 }
-    }[name] || {};
+    }[name] || (window.__V7Ruin && window.__V7Ruin.active ? null : {}));
     if (!cfg.target) return false;
     av._glide = null;
     av.target.set(cfg.target[0], cfg.target[1], cfg.target[2]);
@@ -110,37 +129,50 @@
   // 官方客厅时隐藏旧版 CSS 背景，其它场景恢复
   const origApplyStage = window.applyStage;
 
-  /* ---------- 行走步态（只在官方客厅移动时叠加在待机姿态上，停下立刻归零） ---------- */
+  /* ---------- 行走步态 v7：跟随角色朝向的本地轴 + 摆臂/屈膝/重心起伏 ---------- */
   const gait = {
     phase: 0, amount: 0, moving: false, speed: 0, yaw: 0,
     update(dt, speed, yaw) {
       this.speed = speed || 0; this.yaw = yaw || 0;
-      this.moving = this.speed > 0.08;
-      const target = this.moving ? Math.min(1, this.speed / 1.05) : 0;
-      this.amount += (target - this.amount) * Math.min(1, dt * 8);
-      if (this.moving) this.phase += dt * (3.2 + this.speed * 2.1);
-      if (this.amount < 0.005) { this.amount = 0; if (!this.moving) this.phase = 0; }
+      this.moving = this.speed > 0.06;
+      const target = this.moving ? Math.min(1, this.speed / 1.0) : 0;
+      this.amount += (target - this.amount) * Math.min(1, dt * 9);
+      if (this.moving) this.phase += dt * (3.35 + this.speed * 2.35);
+      else if (this.amount < 0.01) { this.amount = 0; this.phase = 0; }
     },
     apply(avatar) {
       if (!roomActive()) return;
       if (this.amount < 0.01) return;
       const a = this.amount;
       const sw = Math.sin(this.phase), cw = Math.cos(this.phase);
-      const ox = sw * 0.46 * a;
+      const amp = Math.min(1, 0.72 + this.speed * 0.28);
+      // 腿：负 X = 向前抬腿；膝盖只向后弯（正 X）
+      const thL = -sw * 0.50 * a * amp, thR = sw * 0.50 * a * amp;
+      const knL = Math.max(0, cw) * 0.86 * a * amp, knR = Math.max(0, -cw) * 0.86 * a * amp;
+      const ftL = (-0.14 * Math.max(0, cw) + 0.10 * Math.max(0, -sw)) * a;
+      const ftR = (-0.14 * Math.max(0, -cw) + 0.10 * Math.max(0, sw)) * a;
+      // 手臂：与同侧腿反向自然摆动，肘部微屈
+      const armAmp = 0.36 * a * amp;
+      const uaL = sw * armAmp, uaR = -sw * armAmp;
+      const laL = -(0.16 + 0.14 * Math.max(0, sw)) * a, laR = -(0.16 + 0.14 * Math.max(0, -sw)) * a;
+      const clL = -sw * 0.025 * a, clR = sw * 0.025 * a;
       const targets = [
-        ['thigh_l', ox], ['thigh_r', -ox],
-        ['calf_l', Math.max(0, -sw) * 0.85 * a], ['calf_r', Math.max(0, sw) * 0.85 * a],
-        ['foot_l', Math.max(0, -sw) * 0.16 * a - Math.max(0, sw) * 0.08 * a],
-        ['foot_r', Math.max(0, sw) * 0.16 * a - Math.max(0, -sw) * 0.08 * a],
-        ['upperarm_l', -ox * 0.62], ['upperarm_r', ox * 0.62],
-        ['lowerarm_l', Math.max(0, -sw) * 0.30 * a + 0.07 * a], ['lowerarm_r', Math.max(0, sw) * 0.30 * a + 0.07 * a],
-        ['clavicle_l', -sw * 0.03 * a], ['clavicle_r', sw * 0.03 * a]
+        ['thigh_l', thL], ['thigh_r', thR],
+        ['calf_l', knL], ['calf_r', knR],
+        ['foot_l', ftL], ['foot_r', ftR],
+        ['upperarm_l', uaL], ['upperarm_r', uaR],
+        ['lowerarm_l', laL], ['lowerarm_r', laR],
+        ['clavicle_l', clL], ['clavicle_r', clR]
       ];
-      const twists = [['spine_02', -sw * 0.065 * a], ['spine_01', -sw * 0.03 * a], ['neck_01', sw * 0.04 * a]];
+      const twistsY = [['spine_02', -sw * 0.060 * a], ['spine_01', -sw * 0.028 * a], ['spine_03', -sw * 0.030 * a], ['neck_01', sw * 0.038 * a]];
       const parts = [];
       if (avatar.body) parts.push(avatar.body);
       Object.keys(avatar.parts || {}).forEach((k) => { if (k !== 'body' && avatar.parts[k]) parts.push(avatar.parts[k]); });
-      const worldX = new T.Vector3(1, 0, 0), worldY = new T.Vector3(0, 1, 0);
+      // 角色右方向（世界坐标）：绕角色右轴摆腿，转身后也不会变成横向劈腿
+      const gq = new T.Quaternion();
+      if (avatar.group) avatar.group.getWorldQuaternion(gq); else gq.identity();
+      const worldRight = new T.Vector3(1, 0, 0).applyQuaternion(gq).normalize();
+      const worldUp = new T.Vector3(0, 1, 0);
       const pq = new T.Quaternion(), axis = new T.Vector3(), dq = new T.Quaternion();
       const rot = (bones, bn, ang, worldAxis) => {
         if (Math.abs(ang) < 1e-4) return;
@@ -153,15 +185,15 @@
       };
       parts.forEach((part) => {
         const bones = part && part.bones; if (!bones) return;
-        targets.forEach(([bn, ang]) => rot(bones, bn, ang, worldX));
-        twists.forEach(([bn, ang]) => rot(bones, bn, ang, worldY));
+        targets.forEach(([bn, ang]) => rot(bones, bn, ang, worldRight));
+        twistsY.forEach(([bn, ang]) => rot(bones, bn, ang, worldUp));
       });
-      // 身体轻微上下起伏（每步两次）+ 左右重心移动
-      const bob = (0.5 - 0.5 * Math.cos(this.phase * 2)) * 0.020 * a;
-      const swayX = sw * 0.012 * a;
+      // 重心：每步一次轻微上下+左右（modelRoot 本地坐标，随角色朝向自动旋转）
+      const bob = (0.5 - 0.5 * Math.cos(this.phase * 2)) * 0.016 * a;
+      const sway = Math.sin(this.phase) * 0.011 * a;
       if (avatar.modelRoot && avatar._rootBasePos) {
         avatar.modelRoot.position.y = avatar._rootBasePos.y + bob;
-        avatar.modelRoot.position.x = avatar._rootBasePos.x + swayX;
+        avatar.modelRoot.position.x = avatar._rootBasePos.x + sway;
       }
     }
   };

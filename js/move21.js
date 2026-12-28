@@ -8,7 +8,12 @@
   const avOf = () => (global.__ling && global.__ling.AV) || null;
   const st = { x: 0, z: 0, jx: 0, jz: 0, keys: {}, yaw: 0, open: false, bound: false, moving: false, speed: 0 };
   const LIMIT_X = 0.62, LIMIT_Z_BACK = -0.52, LIMIT_Z_FRONT = 0.42;
-  const roomOn = () => !!(global.__V5Room && global.__V5Room.active && global.__V5Room.canWalk);
+  const roomCtl = () => {
+    if (global.__V7Ruin && global.__V7Ruin.active && global.__V7Ruin.canWalk) return global.__V7Ruin;
+    if (global.__V5Room && global.__V5Room.active && global.__V5Room.canWalk) return global.__V5Room;
+    return null;
+  };
+  const roomOn = () => !!roomCtl();
   const LIM = { x0: -3.62, x1: 3.62, z0: -2.30, z1: 2.52 };
 
   function apply() {
@@ -63,9 +68,12 @@
         const run = !!(k.Shift || k.shift);
         const sp = run ? 2.15 : 1.05;
         const nx = st.x + dx * sp * dt, nz = st.z + dz * sp * dt;
-        if (global.__V5Room.canWalk(nx, st.z)) st.x = nx;
-        if (global.__V5Room.canWalk(st.x, nz)) st.z = nz;
-        st.x = clamp(st.x, LIM.x0, LIM.x1); st.z = clamp(st.z, LIM.z0, LIM.z1);
+        const ctl = roomCtl();
+        if (ctl && ctl.canWalk(nx, st.z)) st.x = nx;
+        if (ctl && ctl.canWalk(st.x, nz)) st.z = nz;
+        const bl = (ctl && ctl.bounds) || LIM;
+        st.x = clamp(st.x, bl.minX != null ? bl.minX + .15 : LIM.x0, bl.maxX != null ? bl.maxX - .15 : LIM.x1);
+        st.z = clamp(st.z, bl.minZ != null ? bl.minZ + .15 : LIM.z0, bl.maxZ != null ? bl.maxZ - .15 : LIM.z1);
         const want = Math.atan2(dx, dz);
         let d = want - st.yaw;
         while (d > Math.PI) d -= Math.PI * 2;
@@ -156,7 +164,12 @@
   global.__move21 = {
     state: st, reset, setPad, toggle: () => setPad(!st.open), isRoom: roomOn,
     set: (x, z) => {
-      if (roomOn()) { st.x = clamp(+x || 0, LIM.x0, LIM.x1); st.z = clamp(+z || 0, LIM.z0, LIM.z1); }
+      const ctl2 = roomCtl(); const bl2 = (ctl2 && ctl2.bounds) || { minX: LIM.x0, maxX: LIM.x1, minZ: LIM.z0, maxZ: LIM.z1 };
+      if (roomOn()) {
+        const ax0 = bl2.minX != null ? bl2.minX : bl2.x0, ax1 = bl2.maxX != null ? bl2.maxX : bl2.x1;
+        const az0 = bl2.minZ != null ? bl2.minZ : bl2.z0, az1 = bl2.maxZ != null ? bl2.maxZ : bl2.z1;
+        st.x = clamp(+x || 0, ax0 + .15, ax1 - .15); st.z = clamp(+z || 0, az0 + .15, az1 - .15);
+      }
       else { st.x = clamp(+x || 0, -LIMIT_X, LIMIT_X); st.z = clamp(+z || 0, LIMIT_Z_BACK, LIMIT_Z_FRONT); }
       apply();
     }
