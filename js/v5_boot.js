@@ -1,0 +1,194 @@
+/* v5 完整版整合层：官方客厅接入 + 旧版自由镜头 + 行走跟随 + 妆容/纹身嵌入 */
+(function () {
+  'use strict';
+  const T = window.THREE;
+  const API = window.__ling;
+  if (!T || !API) return;
+  const av = API.AV;
+  const P = window.Avatar.prototype;
+  const V5 = window.__V5 = window.__V5 || {};
+
+  // 给 makeup_studio.js / 旧代码用的全局别名
+  window.scene = av.scene; window.cam = av.camera; window.renderer = av.renderer;
+  window.__v5 = V5;
+
+  /* ---------- 官方客厅 ---------- */
+  try { if (window.__V5RoomBuild) window.__V5RoomBuild(av); } catch (e) { console.warn('[v5] room build', e); }
+  const ROOM_BOX = { minX: -4.0, maxX: 4.0, minZ: -3.1, maxZ: 3.32, maxY: 2.88 };
+
+  function roomActive() { return !!(window.__V5Room && window.__V5Room.active); }
+  function applyRoomLightsForOld() { /* 旧场景由 original setScene 重置 */ }
+
+  const origSetScene = P.setScene;
+  P.setScene = function (id) {
+    const next = id || 'default';
+    // 先按旧逻辑清空场景/灯光（传 default 会重置成紫调，随后官方客厅接管）
+    if (next === 'official') {
+      const keepMove = this.groupOffset ? this.groupOffset.clone() : null;
+      origSetScene.call(this, 'default');
+      this.sceneId = 'official';
+      if (window.__V5Room && window.__V5Room.ready) window.__V5Room.activate();
+      this.clampBox = ROOM_BOX;
+      // 官方客厅默认机位：全身入画 + 可自由旋转
+      this._v5YOff = 0;
+      this.target.set(0, 1.08, 0);
+      this.pan.set(0, 0, 0);
+      this.theta = 0;
+      this.phi = 1.43;
+      this.radius = 3.6;
+      this.camera.fov = 36;
+      this.camera.updateProjectionMatrix();
+      this.mode = 'orbit';
+      this.ground();
+      if (window.__move21) window.__move21.reset();
+      this.log('场景 → 官方客厅 3D（可旋转镜头 / 可走动）');
+    } else {
+      if (window.__V5Room && window.__V5Room.ready) window.__V5Room.deactivate();
+      this.clampBox = null;
+      this.sceneId = next;
+      origSetScene.call(this, next);
+      this.camera.fov = 38;
+      this.camera.updateProjectionMatrix();
+      if (window.__move21) window.__move21.reset();
+    }
+  };
+
+  // 官方客厅内：镜头目标跟随人物（仍然可以自由拖动旋转 / 缩放 / 平移）
+  const origApplyPose = P.applyPose;
+  P.applyPose = function (pose) {
+    origApplyPose.call(this, pose);
+    if (roomActive() && this.groupOffset && !this._v5FreeCam) {
+      if (!this._glide) {
+        this.target.x = this.groupOffset.x;
+        this.target.z = this.groupOffset.z;
+        this.target.y = 1.08 + (this.groupOffset.y || 0) + (this._v5YOff || 0);
+      } else {
+        this._v5YOff = (this.target.y || 1.08) - 1.08 - (this.groupOffset.y || 0);
+      }
+    }
+    if (window.__V5Gait && window.__V5Gait.apply) { try { window.__V5Gait.apply(this); } catch (e) {} }
+  };
+
+  // 方便验收的镜头预设（仍走旧版相机控制，不改死镜头）
+  window.__v5RoomView = function (name) {
+    if (!roomActive()) {
+      try { API.setScene('official'); } catch (e) {}
+    }
+    const tx = av.groupOffset ? av.groupOffset.x : 0, tz = av.groupOffset ? av.groupOffset.z : 0;
+    const cfg = {
+      full:  { target: [tx, 1.05, tz], theta: 0, phi: 1.43, radius: 3.6, fov: 36 },
+      near:  { target: [tx, 1.28, tz], theta: 0, phi: 1.46, radius: 2.0, fov: 36 },
+      bust:  { target: [tx, 1.46, tz], theta: 0, phi: 1.52, radius: 1.35, fov: 32 },
+      face:  { target: [tx, 1.67, tz], theta: 0, phi: 1.57, radius: 0.78, fov: 22 },
+      pano:  { target: [0.3, 1.0, -0.8], theta: 0.36, phi: 1.31, radius: 5.0, fov: 52 },
+      pano2: { target: [-0.2, 0.98, -0.9], theta: -0.55, phi: 1.30, radius: 4.9, fov: 52 },
+      sofa:  { target: [0.55, 0.86, -2.35], theta: 0.55, phi: 1.36, radius: 2.7, fov: 44 },
+      coffee:{ target: [0.50, 0.48, -1.55], theta: 0.45, phi: 1.05, radius: 1.9, fov: 38 },
+      tv:    { target: [3.9, 1.05, -0.45], theta: -1.48, phi: 1.50, radius: 3.85, fov: 42 },
+      window:{ target: [-3.9, 1.42, -0.55], theta: 1.45, phi: 1.56, radius: 4.35, fov: 46 },
+      lamp:  { target: [-1.65, 1.1, -2.65], theta: 0.55, phi: 1.42, radius: 2.5, fov: 40 },
+      door:  { target: [-0.4, 1.25, 3.5], theta: 3.12, phi: 1.50, radius: 3.0, fov: 48 }
+    }[name] || {};
+    if (!cfg.target) return false;
+    av._glide = null;
+    av.target.set(cfg.target[0], cfg.target[1], cfg.target[2]);
+    av.pan.set(0, 0, 0);
+    av.theta = cfg.theta; av.phi = cfg.phi; av.radius = cfg.radius;
+    av.camera.fov = cfg.fov; av.camera.updateProjectionMatrix();
+    // 场景展示机位不跟随人物；人物机位只记录镜头高度偏移，xy 仍跟随角色
+    av._v5FreeCam = (Math.abs(cfg.target[0] - tx) > 0.35 || Math.abs(cfg.target[2] - tz) > 0.35);
+    av._v5YOff = av._v5FreeCam ? 0 : (cfg.target[1] - 1.08 - (av.groupOffset ? av.groupOffset.y : 0));
+    return true;
+  };
+  // 用户点「移动」/摇杆/复位镜头时解除场景展示机位，恢复人物跟随
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('#moveFab,#moveJoy,#moveReset,[data-cam="reset"],#camModes button') : null;
+    if (t && av) { av._v5FreeCam = false; av._v5YOff = 0; }
+  }, true);
+
+  // 官方客厅时隐藏旧版 CSS 背景，其它场景恢复
+  const origApplyStage = window.applyStage;
+
+  /* ---------- 行走步态（只在官方客厅移动时叠加在待机姿态上，停下立刻归零） ---------- */
+  const gait = {
+    phase: 0, amount: 0, moving: false, speed: 0, yaw: 0,
+    update(dt, speed, yaw) {
+      this.speed = speed || 0; this.yaw = yaw || 0;
+      this.moving = this.speed > 0.08;
+      const target = this.moving ? Math.min(1, this.speed / 1.05) : 0;
+      this.amount += (target - this.amount) * Math.min(1, dt * 8);
+      if (this.moving) this.phase += dt * (3.2 + this.speed * 2.1);
+      if (this.amount < 0.005) { this.amount = 0; if (!this.moving) this.phase = 0; }
+    },
+    apply(avatar) {
+      if (!roomActive()) return;
+      if (this.amount < 0.01) return;
+      const a = this.amount;
+      const sw = Math.sin(this.phase);
+      const ox = sw * 0.40 * a;
+      // 世界 X 轴（左右方向）= 迈腿/摆臂的转轴；转到各骨骼父空间再乘，避免 UE 骨骼本地轴把腿拧转
+      const targets = [
+        ['thigh_l', ox], ['thigh_r', -ox],
+        ['calf_l', Math.max(0, -sw) * 0.55 * a], ['calf_r', Math.max(0, sw) * 0.55 * a],
+        ['upperarm_l', -ox * 0.55], ['upperarm_r', ox * 0.55],
+        ['lowerarm_l', Math.max(0, -sw) * 0.20 * a], ['lowerarm_r', Math.max(0, sw) * 0.20 * a]
+      ];
+      const parts = [];
+      if (avatar.body) parts.push(avatar.body);
+      Object.keys(avatar.parts || {}).forEach((k) => { if (k !== 'body' && avatar.parts[k]) parts.push(avatar.parts[k]); });
+      const worldAxis = new T.Vector3(1, 0, 0);
+      const pq = new T.Quaternion(), axis = new T.Vector3(), dq = new T.Quaternion();
+      parts.forEach((part) => {
+        const bones = part && part.bones; if (!bones) return;
+        targets.forEach(([bn, ang]) => {
+          if (Math.abs(ang) < 1e-4) return;
+          const b = bones[bn]; if (!b) return;
+          if (b.parent) {
+            b.parent.updateWorldMatrix(true, false);
+            b.parent.getWorldQuaternion(pq);
+            axis.copy(worldAxis).applyQuaternion(pq.invert()).normalize();
+          } else axis.copy(worldAxis);
+          dq.setFromAxisAngle(axis, ang);
+          b.quaternion.multiply(dq);
+          b.updateMatrix();
+          b.updateMatrixWorld(true);
+        });
+      });
+      // 身体轻微上下起伏
+      const bob = Math.abs(sw) * 0.016 * a;
+      if (avatar.modelRoot && avatar._rootBasePos) avatar.modelRoot.position.y = avatar._rootBasePos.y + bob;
+    }
+  };
+  window.__V5Gait = gait;
+
+  /* ---------- 妆容 / 纹身 嵌入面板 ---------- */
+  window.__v5Beauty = {
+    mount() {
+      const host = document.getElementById('v5BeautyHost');
+      const panel = document.getElementById('studioPanel');
+      if (!host || !panel) { setTimeout(() => this.mount(), 300); return; }
+      panel.classList.remove('hidden');
+      panel.classList.add('embedded');
+      host.appendChild(panel);
+    },
+    unmount() {
+      const panel = document.getElementById('studioPanel');
+      if (panel) { panel.classList.remove('embedded'); panel.classList.add('hidden'); document.body.appendChild(panel); }
+    }
+  };
+  function hideBeautyPanel() {
+    const panel = document.getElementById('studioPanel');
+    if (panel && !panel.classList.contains('embedded')) panel.classList.add('hidden');
+    if (panel && !document.body.contains(panel)) { panel.classList.add('hidden'); document.body.appendChild(panel); }
+  }
+  setTimeout(hideBeautyPanel, 600);
+  setTimeout(hideBeautyPanel, 1800);
+
+  // 关闭面板 / 切换 tab 时收起嵌入面板（面板本身无状态，重新 append 即可）
+  const sheetMask = document.querySelector('#sheet .sheet-mask');
+  if (sheetMask) sheetMask.addEventListener('click', () => { setTimeout(hideBeautyPanel, 50); });
+  const sheetTabs = document.getElementById('sheetTabs');
+  if (sheetTabs) sheetTabs.addEventListener('click', () => { setTimeout(hideBeautyPanel, 50); });
+
+  console.log('[v5] boot ready, room ready =', !!(window.__V5Room && window.__V5Room.ready));
+})();

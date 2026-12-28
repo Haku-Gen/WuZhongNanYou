@@ -1,0 +1,83 @@
+#studioPanel{--ink:#0b0d14;--ink2:#10131c;--line:rgba(201,160,106,.30);--line2:rgba(201,160,106,.14);--gold:#c9a06a;--gold2:#e7c896;--text:#efe6d6;--dim:#9a9388;--rose:#b5605a}
+#studioPanel .sp-head{padding:15px 22px 11px;border-bottom:1px solid var(--line2);position:relative}
+#studioPanel .sp-head .brand{font-family:"Noto Serif CJK SC",serif;font-size:22px;font-weight:700;letter-spacing:2px;color:var(--gold2)}
+#studioPanel .sp-head .brand i{font-style:normal;color:var(--gold);opacity:.7;margin:0 6px}
+#studioPanel .sp-head .sub{font-size:10.5px;letter-spacing:2.2px;color:var(--dim);margin-top:3px;text-transform:uppercase}
+#studioPanel .sp-head .dot{position:absolute;right:22px;top:22px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+#studioPanel .sp-tabs{display:flex;gap:6px;padding:9px 18px 2px}
+#studioPanel .sp-tabs button{flex:1;height:34px;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--dim);font-size:14px;letter-spacing:3px;cursor:pointer;font-family:inherit;transition:.18s}
+#studioPanel .sp-tabs button.on{color:#1b150c;background:linear-gradient(135deg,#e7c896,#c39a62);border-color:rgba(255,240,210,.35);font-weight:700}
+#studioPanel .sp-body{flex:1;overflow-y:auto;padding:4px 20px 10px;scrollbar-width:thin;scrollbar-color:rgba(201,160,106,.35) transparent}
+#studioPanel .sp-body::-webkit-scrollbar{width:5px}
+#studioPanel .sp-body::-webkit-scrollbar-thumb{background:rgba(201,160,106,.35);border-radius:4px}
+#studioPanel .sp-pane{display:none}
+#studioPanel .sp-pane.on{display:block}
+#studioPanel .group{padding:9px 0 8px;border-bottom:1px solid var(--line2)}
+#studioPanel .group:last-child{border-bottom:0}
+#studioPanel .g-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#studioPanel .g-title b{font-size:13.5px;font-weight:600;letter-spacing:1.2px;color:var(--text)}
+#studioPanel .g-title b:before{content:"";display:inline-block;width:3px;height:12px;background:var(--gold);margin-right:8px;vertical-align:-1px;border-radius:2px}
+#studioPanel .g-title em{font-style:normal;font-size:11px;color:var(--dim);letter-spacing:.4px}
+#studioPanel .chips{display:flex;flex-wrap:wrap;gap:7px}
+#studioPanel .chip{padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:#d9d0c0;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s;letter-spacing:.5px}
+#studioPanel .chip:hover{border-color:rgba(201,160,106,.6);color:#fff}
+#studioPanel .chip.on{background:linear-gradient(135deg,rgba(231,200,150,.95),rgba(195,154,98,.95));color:#1b150c;border-color:transparent;font-weight:700}
+#studioPanel .row{display:flex;align-items:center;gap:10px;margin-top:6px}
+#studioPanel .row label{width:54px;font-size:12.5px;color:#c8bfb0;flex:none}
+#studioPanel .row input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;flex:none}
+#studioPanel .row input[type=range]{flex:1;accent-color:var(--gold);height:20px;cursor:pointer}
+#studioPanel .row output{width:38px;text-align:right;font-size:11.5px;color:var(--gold2);font-variant-numeric:tabular-nums;flex:none}
+#studioPanel .row .unit{font-size:11px;color:var(--dim);width:16px;flex:none}
+#studioPanel .swatches{display:flex;gap:7px;margin-top:5px;flex-wrap:wrap}
+#studioPanel .sw{width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.18);cursor:pointer;position:relative;transition:.15s}
+#studioPanel .sw:hover{transform:scale(1.12)}
+#studioPanel .sw.on{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(201,160,106,.35)}
+#studioPanel .btnrow{display:flex;gap:8px;margin-top:6px}
+#studioPanel .btn{flex:1;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(201,160,106,.08);color:var(--gold2);font-size:12.5px;cursor:pointer;font-family:inherit;letter-spacing:1px;transition:.15s}
+#studioPanel .btn:hover{background:rgba(201,160,106,.18);border-color:rgba(201,160,106,.6)}
+#studioPanel .btn.danger{color:#e8a19a;border-color:rgba(200,110,100,.35);background:rgba(200,110,100,.06)}
+#studioPanel .btn.solid{background:linear-gradient(135deg,#e7c896,#c39a62);color:#1b150c;border:0;font-weight:700}
+#studioPanel .hint{font-size:11px;line-height:1.55;color:var(--dim);margin-top:6px}
+#studioPanel .upzone{border:1px dashed rgba(201,160,106,.45);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;background:rgba(201,160,106,.04);cursor:pointer;transition:.15s}
+#studioPanel .upzone:hover{background:rgba(201,160,106,.09)}
+#studioPanel .upzone .thumb{width:54px;height:54px;border-radius:9px;border:1px solid var(--line2);flex:none;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:22px;overflow:hidden;
+ background:#d8cfc1}
+#studioPanel .upzone .thumb img{max-width:100%;max-height:100%;object-fit:contain}
+#studioPanel .upzone b{display:block;font-size:13px;font-weight:600;letter-spacing:.6px}
+#studioPanel .upzone span{display:block;font-size:11px;color:var(--dim);margin-top:3px}
+#studioPanel .place-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#studioPanel .place-grid .chip{padding:7px 0;text-align:center;font-size:12px}
+#studioPanel .chk{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#c8bfb0;margin-top:10px;cursor:pointer}
+#studioPanel .chk input{accent-color:var(--gold);width:15px;height:15px}
+#studioPanel .sp-foot{padding:8px 20px;border-top:1px solid var(--line2);font-size:10.5px;letter-spacing:1.4px;color:#7c766c;display:flex;justify-content:space-between;align-items:center}
+#studioPanel .sp-foot .live{color:var(--gold);display:flex;align-items:center;gap:6px}
+#studioPanel .sp-foot .live i{width:5px;height:5px;border-radius:50%;background:#8ddc9a;box-shadow:0 0 6px #8ddc9a}
+#studioPanel .row.cw .swatches{margin:0 0 0 2px;flex-wrap:nowrap;gap:5px}
+#studioPanel .row.cw .sw{width:19px;height:19px;flex:none}
+#studioPanel .row.cw label{width:38px}
+#studioPanel .gt-r{display:flex;align-items:center;gap:6px;justify-content:flex-end;flex:1;min-width:0}
+#studioPanel .gt-r em{display:none}
+#studioPanel .advbtn{background:rgba(201,160,106,.09);border:1px solid var(--line);color:var(--gold2);font-size:10.5px;border-radius:7px;padding:3px 7px;cursor:pointer;font-family:inherit;white-space:nowrap;line-height:1.4;flex:none}
+#studioPanel .advbtn:hover{background:rgba(201,160,106,.2);border-color:rgba(201,160,106,.55)}
+#studioPanel .adv{margin-top:7px;padding:8px 10px 6px;border:1px solid var(--line2);border-radius:10px;background:rgba(201,160,106,.045)}
+#studioPanel .adv .row{margin-top:5px}
+#studioPanel .adv .row label{width:58px;font-size:11.5px;color:#bdb4a6}
+#studioPanel .adv .row output{width:44px;font-size:11px}
+#studioPanel .adv-title{font-size:11.5px;color:var(--gold2);display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+#studioPanel .adv-title span{font-size:10px;color:var(--dim);margin-left:6px;text-align:right}
+#studioPanel .linkbtn{background:none;border:1px solid var(--line2);color:var(--gold2);font-size:11px;border-radius:8px;padding:4px 10px;cursor:pointer;font-family:inherit}
+#studioPanel .linkbtn:hover{border-color:var(--gold);background:rgba(201,160,106,.1)}
+#studioPanel .btn.wide{width:100%;flex:none;display:block}
+#studioPanel #pickHint{margin-top:6px}
+#studioPanel .btn.wide{height:auto;min-height:38px;padding:8px 10px;line-height:1.4;font-size:12px;letter-spacing:.5px}
+
+#studioPanel.hidden{display:none!important}
+#studioPanel.embedded{position:static!important;left:auto!important;top:auto!important;bottom:auto!important;width:100%!important;max-height:none!important;z-index:auto!important;display:flex!important;flex-direction:column;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;font-family:inherit;color:var(--text)}
+#studioPanel.embedded .sp-head{display:none!important}
+#studioPanel.embedded .sp-foot{display:none!important}
+#studioPanel.embedded .sp-tabs{padding:2px 0 8px;gap:8px}
+#studioPanel.embedded .sp-tabs button{height:36px;border:1px solid var(--line2);border-radius:10px;font-size:13px;letter-spacing:2px}
+#studioPanel.embedded .sp-body{overflow:visible!important;max-height:none!important;padding:0 2px 12px!important;flex:none}
+#studioPanel.embedded .group{padding:10px 0}
+#studioPanel.embedded .sp-pane{padding-bottom:6px}
+@media(max-width:900px){#studioPanel.embedded{width:100%!important;max-height:none!important}}

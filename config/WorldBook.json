@@ -1,0 +1,72 @@
+{
+	"name": "测试",
+	"entries":
+	{
+		"0":
+		{
+			"key": [
+				"user behavior"
+			],
+			"keysecondary": [],
+			"comment": "用户动作",
+			"content": "当用户发来[user behavior:***]时，表示{{user}}对{{char}}不同部位触发了动作，一个动作可能有不同释义，请更具上下文确认。\r\n点击：触摸、戳动、抚摸\r\n划动：持续抚摸、私处可能是撸动或者口交等",
+			"constant": false,
+			"selective": true,
+			"selectiveLogic": 0,
+			"order": 100,
+			"position": 0,
+			"depth": 4,
+			"probability": 100,
+			"useProbability": true,
+			"disable": false,
+			"caseSensitive": false,
+			"matchWholeWords": false,
+			"scanDepth": 0,
+			"group": "",
+			"uid": 0,
+			"vectorized": false,
+			"automationId": "",
+			"role": "",
+			"sticky": 0,
+			"cooldown": 0,
+			"delay": 0,
+			"groupWeight": 100,
+			"groupOverride": false,
+			"excludeRecursion": false,
+			"preventRecursion": false,
+			"delayUntilRecursion": false
+		},
+		"1":
+		{
+			"key": [],
+			"keysecondary": [],
+			"comment": "脸红",
+			"content": "请根据上下文判断角色是否脸红。比如害羞或者性欲高涨时，角色就会脸红，平时处于正常状态。\r\n当前面输出害羞表情时，一般都需要脸红。\r\n当角色脸红时输出：[脸红]\r\n当角色处于正常状态时输出:[正常]",
+			"constant": true,
+			"selective": true,
+			"selectiveLogic": 0,
+			"order": 100,
+			"position": 0,
+			"depth": 4,
+			"probability": 100,
+			"useProbability": true,
+			"disable": false,
+			"caseSensitive": false,
+			"matchWholeWords": false,
+			"scanDepth": 0,
+			"group": "",
+			"uid": 1,
+			"vectorized": false,
+			"automationId": "",
+			"role": "",
+			"sticky": 0,
+			"cooldown": 0,
+			"delay": 0,
+			"groupWeight": 100,
+			"groupOverride": false,
+			"excludeRecursion": false,
+			"preventRecursion": false,
+			"delayUntilRecursion": false
+		}
+	}
+}

@@ -1,0 +1,15 @@
+/* v5 完整版整合样式 */
+#stage.scene-official{background:#0b0b0d}
+#stage.scene-official .bg-layer,
+#stage.scene-official .bg-room,
+#stage.scene-official .bg-grain,
+#stage.scene-official .floor-glow,
+#stage.scene-official .vignette{display:none}
+#stage.scene-official #view{background:#0b0b0d}
+#v5BeautyHost{min-height:60px}
+#v5BeautyHost #studioPanel{width:100%}
+/* 旧版面板配色跟随 */
+#stage.scene-official ~ .dock .dialogue{background:rgba(17,13,10,.78)}
+
+#sheet .sheet-tabs{flex-wrap:wrap;overflow:visible;gap:5px 5px;padding-bottom:8px}
+#sheet .sheet-tabs button{padding:5px 10px}

@@ -139,7 +139,7 @@
         </div>
       </div>
     </div>
-    <div class="sp-foot"><span class="live"><i></i>实时 WEBGL 渲染</span><span>官方模型 · v4.0</span></div>
+    <div class="sp-foot"><span class="live"><i></i>实时 WEBGL 渲染</span><span>官方模型 · v3.2</span></div>
   </aside>`);
   document.body.appendChild(panel);
   if (Q.get('ui')==='0') panel.classList.add('hidden');

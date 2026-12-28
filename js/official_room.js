@@ -3,7 +3,7 @@
    + 夜景窗景+纱帘 + 电视墙（三星曲面 TV + PS5 + 回音壁）+ 挂画/绿植/雕塑/吊灯。 */
 (function(){
   const Q=new URLSearchParams(location.search);
-  if(Q.get('room')==='0'||Q.get('room')==='legacy') return;
+  if(Q.get('room')!=='official') return;
   const T=window.THREE;
   const ROOM={x0:-4.2,x1:4.2,z0:-3.4,z1:3.6,h:3.0};
   const U='models/official/tex/scene/';

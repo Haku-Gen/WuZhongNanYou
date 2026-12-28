@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "source": "Lingchat 1.6 · Android UE 5.8.4 ChatUI/scenes.json",
+  "scenes": [
+    {
+      "id": "Default",
+      "label": "默认",
+      "description": "本身空无一物，可根据用户要求将其当成各种场景。",
+      "level": "",
+      "ppvTag": "",
+      "thumbnail": "/Game/UI/Textures/T_Scene_Default",
+      "enabled": true
+    },
+    {
+      "id": "Indoor",
+      "label": "客厅",
+      "description": "带吧台、吊灯与暖色灯带的室内客厅，适合日常聊天与近景互动。",
+      "level": "/Game/Scenes/客厅/L_Scene_Empty",
+      "ppvTag": "IndoorPPV",
+      "thumbnail": "/Game/UI/Textures/40b60192-383d-41f3-a631-444ad7a2a689",
+      "enabled": true
+    },
+    {
+      "id": "Ruin",
+      "label": "废弃楼房",
+      "description": "破损窗框与自然光交错的废弃楼房，带森林鸟鸣环境音。",
+      "level": "/Game/Scenes/废弃楼房/废弃楼房",
+      "ppvTag": "ScenePPV:Ruin",
+      "thumbnail": "/Game/UI/Textures/T_Scene_Ruin_512",
+      "audio": "/Game/背景白噪音/dany_photo-forestbirds-319791",
+      "audioVolume": 1.5,
+      "enabled": true
+    }
+  ]
+}
