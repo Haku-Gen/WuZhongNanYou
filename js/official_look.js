@@ -437,18 +437,6 @@
           const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
           if (!isFinite(x) || !isFinite(y) || !isFinite(z) || Math.abs(x) > 5 || Math.abs(y) > 5 || Math.abs(z) > 5) continue;
           if (Math.abs(x) < 0.085 && y > 0.80 && y < 1.10 && z > 0.045) pos.setZ(i, 0.035 + (z - 0.035) * 0.10);
-          // 裤内臀部/后腰皮肤：下蹲、坐姿等大角度动作时裤皮蒙皮差异会穿出，向内收 35%
-          if (Math.abs(x) < 0.20 && y > 0.82 && y < 1.10 && z < -0.05) {
-            const k = Math.min(1, (0.20 - Math.abs(x)) / 0.05) * Math.min(1, (y - 0.82) / 0.04) * Math.min(1, (1.10 - y) / 0.04);
-            pos.setZ(i, z + (z + 0.04) * 0.40 * k);
-          }
-          // 裤内大腿皮肤：深坐/抬腿时同样收回一点
-          if (y > 0.44 && y < 0.86 && Math.abs(x) > 0.02 && Math.abs(x) < 0.22) {
-            const cx = x >= 0 ? 0.105 : -0.105;
-            const w = Math.min(1, (Math.abs(x) - 0.02) / 0.03) * Math.min(1, (0.22 - Math.abs(x)) / 0.03) * Math.min(1, (y - 0.44) / 0.05) * Math.min(1, (0.86 - y) / 0.05);
-            pos.setX(i, x + (x - cx) * 0.16 * w);
-            pos.setZ(i, z * (1 - 0.16 * w));
-          }
         }
         pos.needsUpdate = true;
         if (o.geometry.computeBoundingBox) o.geometry.computeBoundingBox();
