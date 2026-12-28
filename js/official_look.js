@@ -121,7 +121,7 @@
     };
     const [skinClean, skinNormal, toupi, hairImg, hair2Img, eyeA, eyeB] = await Promise.all([
       loadTex('models/official/tex/skin_cool.png', cfgSkin),
-      loadTex('models/official/tex/morph/11_皮肤_N.png', cfgNormal),
+      loadTex('models/official/tex/morph/skin_normal.png', cfgNormal),
       loadTex('models/official/tex/toupi_albedometal.png', (t) => { if (t) { t.encoding = T.sRGBEncoding; t.anisotropy = 8; } }),
       loadImg('models/official/tex/hair_bake_opacity.png'),
       loadImg('models/official/tex/hair2_hair_bake_opacity.png'),
