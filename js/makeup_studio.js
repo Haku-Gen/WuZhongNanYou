@@ -19,7 +19,7 @@
   const zeroT = ()=>({x:0,y:0,s:1,sx:1,sy:1,rot:0});
 
   const PRESETS = {
-    default:  {label:'默认当前妆', lip:['#e7a6a3',.40,.24], shadow:['#7a4438',.44,.94], blush:['#c2695e',0,1], high:['#ffe2c8',0], contour:['#6e4838',0]},
+    default:  {label:'官方初始淡妆', lip:['#e2a39f',.23,.22], shadow:['#8a5c50',.16,.92], blush:['#d98f86',.05,1], high:['#ffe6d4',.04], contour:['#7a5a4a',.04]},
     nude:     {label:'清透裸妆', lip:['#b86b60',.34,.28], shadow:['#8a5a48',.22,1.0], blush:['#d98a7a',.26,1.0], high:['#ffe8d4',.28], contour:['#7a513f',.16]},
     cool:     {label:'冷调高街', lip:['#8f3f4a',.58,.2], shadow:['#5c4a63',.55,1.15], blush:['#b06a7a',.18,1.05], high:['#e6e6ff',.42], contour:['#4a3a44',.44]},
     bronze:   {label:'暖阳古铜', lip:['#a35a44',.48,.25], shadow:['#8a4f2c',.48,1.2], blush:['#c96a45',.52,1.15], high:['#ffd9a0',.46], contour:['#5e3a25',.52]},
@@ -36,11 +36,11 @@
 
   const S = {
     tab:'makeup', preset:'default',
-    lip:{c:'#e7a6a3', a:.40, g:.24, ...zeroT()},
-    shadow:{c:'#7a4438', a:.44, sp:.94, ...zeroT()},
-    blush:{c:'#c2695e', a:0, sp:1, ...zeroT()},
-    high:{c:'#ffe2c8', a:0, ...zeroT()},
-    contour:{c:'#6e4838', a:0, ...zeroT()},
+    lip:{c:'#e2a39f', a:.23, g:.22, ...zeroT()},
+    shadow:{c:'#8a5c50', a:.16, sp:.92, ...zeroT()},
+    blush:{c:'#d98f86', a:.05, sp:1, ...zeroT()},
+    high:{c:'#ffe6d4', a:.04, ...zeroT()},
+    contour:{c:'#7a5a4a', a:.04, ...zeroT()},
     tPlace:'cheekL', tSize:.042, tRot:0, tOp:1, tTx:0, tTy:0, tFlip:false, tOn:false, tPickMode:false
   };
   window.__studioState = S;
@@ -197,7 +197,9 @@
       let tint=lipCache[lp.c];
       if(!tint){ tint=document.createElement('canvas'); tint.width=lipMask.width; tint.height=lipMask.height; const tc=tint.getContext('2d');
         tc.fillStyle=lp.c; tc.fillRect(0,0,tint.width,tint.height); tc.globalCompositeOperation='destination-in'; tc.drawImage(lipMask,0,0); lipCache[lp.c]=tint; }
-      rctx.globalAlpha=lp.a; rctx.drawImage(tint, 890,1280); rctx.globalAlpha=1;
+      // v8：唇部蒙版按 0.86 内收并居中到唇形，只涂在嘴唇上，不溢出唇缘
+      rctx.save(); rctx.beginPath(); rctx.ellipse(1026,1361,132,54,0,0,Math.PI*2); rctx.clip();
+      rctx.globalAlpha=lp.a; rctx.drawImage(tint, 909,1291,241,146); rctx.globalAlpha=1; rctx.restore();
       if(lp.g>0.01){ rctx.save(); rctx.globalCompositeOperation='screen';
         softEllipse(rctx,1026,1372,38,9,-0.04,'#ffe6de',lp.g*.55,0.4);
         softEllipse(rctx,1026,1348,28,5,0,'#ffe6de',lp.g*.28,0.3);

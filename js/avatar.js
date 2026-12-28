@@ -227,7 +227,7 @@
 
 
   const ANIM_LABELS = {
-    idle:'待机', idle2:'待机 2', breathe:'呼吸',
+    idle:'官方待机 1', idle2:'官方待机 2', breathe:'官方呼吸待机',
     happy:'微笑', shy:'害羞', surprise:'惊讶', sad:'不开心', angry:'生气',
     smirk:'哼笑', confused:'疑惑', pout:'气鼓鼓', squint:'眯眼笑',
     aggrieved:'纠结', angry_teeth:'生气呲牙', angry_surprise:'生气惊讶',
@@ -461,7 +461,7 @@
       this.shapeMul = {};
       this.colors = { skin: '#ffffff', hair: '#000000', eye: '#2b4356', brow: '#000000', lash: '#141014' };
       this.currentHair = 'hair1';
-      this.currentOutfit = ['shirt', 'pants', 'boots'];
+      this.currentOutfit = ['shirt', 'pants', 'sneakers_socks'];
       this.outfitToken = 0;
       this.lights = {};
       this.sceneId = 'default';

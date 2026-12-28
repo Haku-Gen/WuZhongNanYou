@@ -174,8 +174,9 @@
     }[m]));
   }
 
+  if (!state || ['official','street','custom'].indexOf(state.scene) < 0) { if (state) state.scene = 'official'; }
   function sceneName(id) {
-    return id === 'official' ? '自建客厅 3D' : id === 'indoor' ? '客厅' : id === 'ruin' ? '废弃楼房 3D' : '默认房间';
+    return id === 'official' ? '自建客厅 3D' : id === 'street' ? '日式街道 3D' : id === 'custom' ? '自定义场景' : '自建客厅 3D';
   }
 
   function applyStage() {
@@ -183,8 +184,8 @@
     // 世界模式（3D 房间/小镇）时 #stage 带 world 类：切官方场景底图不能把 world 冲掉，否则底图和 3D 家具会叠在一起
     const keepWorld = stage.classList.contains('world') ? ' world' : '';
     stage.className = 'scene-' + (state.scene || 'default') + keepWorld;
-    $('#sceneLabel').textContent = state.scene === 'official' ? 'LIVING ROOM' : state.scene === 'custom' ? 'CUSTOM STUDIO' : state.scene === 'indoor' ? 'LIVING ROOM' : state.scene === 'ruin' ? 'RUIN' : 'DEFAULT ROOM';
-    $('#statusText').textContent = state.scene === 'official' ? '在家 · 客厅 3D' : state.scene === 'custom' ? '在家 · 自定义场景' : state.scene === 'indoor' ? '在家 · 客厅' : state.scene === 'ruin' ? '在家 · 废弃楼房' : '在家 · 默认房间';
+    $('#sceneLabel').textContent = state.scene === 'street' ? 'SAKURA STREET' : state.scene === 'custom' ? 'CUSTOM STUDIO' : 'LIVING ROOM';
+    $('#statusText').textContent = state.scene === 'street' ? '出门 · 日式街道' : state.scene === 'custom' ? '在家 · 自定义场景' : '在家 · 客厅 3D';
   }
 
   /* ---------------- 对话渲染 ---------------- */
@@ -1116,15 +1117,13 @@
   }
 
   function renderScene() {
-    let h = '<div class="sec"><div class="sec-title">官方场景 <span>官方原图 + 真 3D 客厅</span></div>';
+    let h = '<div class="sec"><div class="sec-title">场景 <span>自建客厅为默认房间 · 可走出房门到日式街道</span></div>';
     h += '<div class="grid scenes">';
-    h += sceneCard('official', '自建客厅 3D', '原创 3D 客厅 · 可旋转镜头 · 可行走');
+    h += sceneCard('official', '自建客厅 3D · 默认房间', '别墅客厅 · 电视在门旁正对沙发 · 真实窗景 · 可走动 ');
+    h += sceneCard('street', '日式街道 3D', '樱花神社 · 别墅完整外观 · 与客厅房门联动');
     h += sceneCard('custom', '自定义场景', '创造模式 · 可编辑房间');
-    h += sceneCard('default', '默认房间', 'T_Scene_Default');
-    h += sceneCard('indoor', '客厅', 'T_Scene_Indoor');
-    h += sceneCard('ruin', '废弃楼房 3D', '官方场景 3D 重建 · 可旋转镜头 · 可行走');
     h += '</div>';
-    h += '<p class="hint">「自建客厅 3D」与「废弃楼房 3D」都是真 3D 场景：拖动即可旋转镜头、双指缩放，点右下「移动」或 WASD 可在场景里走动。废弃楼房按官方场景重建了破窗、梁柱、瓦砾与窗光；其余为旧版底图场景。</p></div>';
+    h += '<p class="hint">默认进入自建客厅：拖动镜头可 360° 旋转、双指缩放，右下角摇杆或 WASD 控制人物走动。走到玄关房门会自动开门，走出去即进入日式街道；在街道走回别墅门口可回到客厅。夜晚会变暗、室内灯具自动点亮，时间可在右上角时钟调节。</p></div>';
     return h;
   }
 
@@ -1185,6 +1184,10 @@
       }
       h += '<div class="sec"><div class="sec-title">原版动作 <span>已识别原版骨架 ' + cInfo.m.coreHit + '/20 · 全部释放</span></div></div>';
     }
+    h += '<div class="sec"><div class="sec-title">官方待机 <span>原版 LING 待机 · 循环播放</span></div><div class="grid">' +
+      '<button class="tile" data-idle-key="idle">官方待机 1<em>默认</em></button>' +
+      '<button class="tile" data-idle-key="idle2">官方待机 2<em>循环</em></button>' +
+      '<button class="tile" data-idle-key="breathe">官方呼吸<em>循环</em></button></div></div>';
     h += '<div class="sec"><div class="sec-title">对话动作 <span>官方 18 套 + 椅子反坐 + 互动 8 套 + 吉尔 2 套</span></div><div class="grid">';
     list.forEach((k) => { h += '<button class="tile" data-action="' + k + '">' + (CAT.ANIM_LABELS[k] || k) + '<em>动作</em></button>'; });
     h += '</div></div>';
@@ -1424,6 +1427,12 @@
       el.onclick = () => {
         AV.playAction(el.dataset.action);
         toast('动作 · ' + (CAT.ANIM_LABELS[el.dataset.action] || el.dataset.action));
+      };
+    });
+    $$('[data-idle-key]', body).forEach((el) => {
+      el.onclick = () => {
+        AV.playBase(el.dataset.idleKey);
+        toast('官方待机 · ' + (CAT.ANIM_LABELS[el.dataset.idleKey] || el.dataset.idleKey));
       };
     });
     $$('[data-preset-toggle]', body).forEach((el) => {
@@ -2493,7 +2502,7 @@
           AV.playExpression('shy');
           toast('奈岐 别过脸，但没躲开');
         } else if (k === 'outfit') openPanel('outfit');
-        else if (k === 'scene') setScene(state.scene === 'official' ? 'indoor' : state.scene === 'indoor' ? 'ruin' : state.scene === 'ruin' ? 'default' : 'official');
+        else if (k === 'scene') setScene(state.scene === 'official' ? 'street' : 'official');
         else if (k === 'expression') openPanel('expr');
         return;
       }
@@ -2596,7 +2605,7 @@
   }
 
   /* ---------------- 游戏内更新（应用内下载 + 自动安装） ---------------- */
-  const APP_VER='5.7.0';
+  const APP_VER='8.0.0';
   const UPDATE_REPO = 'Haku-Gen/WuZhongNanYou';
   const updateState = { tag: '', version: '', url: '', downloading: false, done: false, size: 0 };
   function verParts(v) { return String(v || '').replace(/^v/i, '').split(/[^0-9]+/).filter(Boolean).map(Number); }

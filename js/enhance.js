@@ -1070,6 +1070,7 @@
     return list;
   }
   function applyClothPhysics(av, sp, t, w, dt) {
+    return; // v8：衣服不再改顶点（只保留骨骼刚性绑定 + 领带轻量摆动），彻底避免人物与衣服穿模
     const list = ensureClothPhys(av);
     if (!list || !list.length) return;
     av.__cpFrame = (av.__cpFrame || 0) + 1;
@@ -1105,7 +1106,8 @@
         const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
         const u = clamp((D.maxY - by) / h, 0, 1);
         // 领带是柔性链：越往下摆幅越大（u^1.35），双轴弹簧摆动 + 行走时的微风颤动
-        const uu = Math.pow(u, 1.35);
+        if (u < 0.30) continue; // 只带动领带下半段，上半段死贴领口避免穿模
+        const uu = Math.pow(u, 1.35) * 0.45; // v8：振幅收敛到 45%，自然微摆不飞起
         const flutterX = Math.sin(t * 7.2 + u * 4.2) * 0.006 * (0.25 + w) * uu;
         const flutterZ = Math.sin(t * 8.6 + u * 5.0) * 0.007 * (0.25 + w) * uu;
         const dx = Math.sin(s.x) * uu * h * 0.92 + flutterX;
@@ -1147,8 +1149,8 @@
         if (by > tipStart) continue;
         const f = clamp((tipStart - by) / (tipStart - D.minY || 1), 0, 1);
         const ff = f * f;
-        const swayX = sp.hairL.x * 2.4 + Math.sin(t * 1.8 + by * 17) * 0.0014 + Math.sin(t * 6.2 + by * 21) * 0.0012 * w;
-        const swayZ = sp.hairF.x * 2.0 + Math.cos(t * 1.5 + bx * 16) * 0.0012 + Math.sin(t * 7.0 + bx * 19) * 0.0012 * w;
+        const swayX = sp.hairL.x * 0.55 + Math.sin(t * 1.8 + by * 17) * 0.0007 + Math.sin(t * 6.2 + by * 21) * 0.0006 * w;
+        const swayZ = sp.hairF.x * 0.5 + Math.cos(t * 1.5 + bx * 16) * 0.0006 + Math.sin(t * 7.0 + bx * 19) * 0.0006 * w;
         pos.setXYZ(i, bx + swayX * ff, by, bz + swayZ * ff);
       }
       pos.needsUpdate = true;
@@ -1249,8 +1251,11 @@
       applyTiePhysics(av, t, w, dt, sp);
       try { applyClothPhysics(av, sp, t, w, dt); } catch (e) {}
     }
-    if (on('hair')) applyHairPhysics(av, t, w, dt, sp);
+    // v8：短发不做顶点物理，完全跟随骨骼绑定（不悬空/不飞起）；仅长发保留轻微物理
+    const hairLong = /long|hair7|hair8|hair9|长发/i.test(av.currentHair || '');
+    if (on('hair') && hairLong) applyHairPhysics(av, t, w, dt, sp);
     else if (av.__hairPhys) restoreHairPhys(av);
+    syncHairBones(av);
   }
 
   /* ========================================================================

@@ -9,7 +9,7 @@
   const st = { x: 0, z: 0, jx: 0, jz: 0, keys: {}, yaw: 0, open: false, bound: false, moving: false, speed: 0 };
   const LIMIT_X = 0.62, LIMIT_Z_BACK = -0.52, LIMIT_Z_FRONT = 0.42;
   const roomCtl = () => {
-    if (global.__V7Ruin && global.__V7Ruin.active && global.__V7Ruin.canWalk) return global.__V7Ruin;
+    if (global.__V8Street && global.__V8Street.active && global.__V8Street.canWalk) return global.__V8Street;
     if (global.__V5Room && global.__V5Room.active && global.__V5Room.canWalk) return global.__V5Room;
     return null;
   };

@@ -47,6 +47,12 @@
   .v54-objs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0;}
   .v54-objs button{font-size:11px;}
   .v54-objs button.on{background:#3550b8;border-color:#4d6af0;}
+  .tvp-vpbar{display:flex;align-items:center;gap:6px;padding:8px 10px;margin:2px 0 8px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.03);}
+  .tvp-vpbar>span{font-size:11px;color:#9aa6c2;letter-spacing:.4px;flex:none;margin-right:2px;}
+  .tvp-vpbar button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);color:#b9c3dc;font-size:11.5px;font-family:inherit;cursor:pointer;transition:.15s;}
+  .tvp-vpbar button .tvico{width:15px;height:15px;}
+  .tvp-vpbar button.on{background:linear-gradient(135deg,rgba(231,200,150,.95),rgba(195,154,98,.95));color:#1b150c;border-color:transparent;font-weight:700;}
+  .tvp-vpbar button em{font-style:normal;font-size:9.5px;opacity:.7;font-weight:400;}
   `;
   document.head.appendChild(style);
 
@@ -90,41 +96,52 @@
 
   /* ===================== 3D 电视：真实网页 iframe 投影 ===================== */
   const TV_URL = 'https://haku-gen.github.io/Gay.Pro/';
+  // 电视显示视口：网页版 iframe 用真实 CSS 视口渲染并按比例居中贴到 3D 屏幕（其它区域保持电视黑边），APK 原生用 WebView CSS zoom 模拟
+  const TV_VIEWS = {
+    pc:     { w: 1366, h: 768, label: '电脑', sub: '16:9' },
+    tablet: { w: 1024, h: 768, label: '平板', sub: '4:3' },
+    phone:  { w: 390,  h: 844, label: '手机', sub: '9:19.5' }
+  };
   const TV_NATIVE = !!(window.NativeBridge && typeof window.NativeBridge.tvStart === 'function');
   const tv = {
     on: false, url: TV_URL, title: 'TV', brightness: 0.68, volume: 0.55, light: null, audio: null, gain: null,
     frame: null, screenTex: null, screen: null, loadedUrl: '', loading: false, err: '', srcdocReady: false, fallbackSrc: false,
     page: 0, history: [], _lastVisible: '', _lastTransform: '', _lastClip: '', _lastFilter: '',
     nativeMode: TV_NATIVE, nativeTex: null, nativeCanvas: null, nativeCtx: null, nativeMat: null, blackMat: null,
-    _floatOpen: false, _nativeStarted: false, _srcdocHtml: '', _projKey: '', _forceProj: true, _lastPanelCheck: 0, mode: 'dpad'
+    _floatOpen: false, _nativeStarted: false, _srcdocHtml: '', _projKey: '', _forceProj: true, _lastPanelCheck: 0, mode: 'dpad',
+    viewport: (function () { try { const v = localStorage.getItem('v54_tv_viewport'); return TV_VIEWS[v] ? v : 'pc'; } catch (e) { return 'pc'; } })(),
+    _nativeImg: null
   };
+  function tvViewCfg() { return TV_VIEWS[tv.viewport] || TV_VIEWS.pc; }
   function tvNativeInit() {
     if (tv.nativeTex || !TV_NATIVE) return;
     try {
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 576;
+      const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
       tv.nativeCanvas = c; tv.nativeCtx = c.getContext('2d');
-      tv.nativeCtx.fillStyle = '#000'; tv.nativeCtx.fillRect(0, 0, 1024, 576);
+      tv.nativeCtx.fillStyle = '#000'; tv.nativeCtx.fillRect(0, 0, 1280, 720);
       tv.nativeTex = new T.CanvasTexture(c); tv.nativeTex.encoding = T.sRGBEncoding;
       tv.nativeTex.minFilter = T.LinearFilter; tv.nativeTex.magFilter = T.LinearFilter; tv.nativeTex.generateMipmaps = false;
       tv.nativeMat = new T.MeshBasicMaterial({ map: tv.nativeTex, toneMapped: false });
+      // 复用同一张 Image 对象解码帧，避免每帧新建 Image 造成 GC 卡顿
+      if (!tv._nativeImg) {
+        tv._nativeImg = new Image();
+        tv._nativeImg.onload = function () {
+          try {
+            if (!tv.nativeCtx) return;
+            tv.nativeCtx.drawImage(tv._nativeImg, 0, 0, 1280, 720);
+            tv.nativeTex.needsUpdate = true;
+            if (tv.on && tv.screen) {
+              if (tv.screen.material !== tv.nativeMat) tv.screen.material = tv.nativeMat;
+              tv.nativeMat.color.setScalar(0.66 + tv.brightness * 0.5);
+            }
+            if (tv.loading) { tv.loading = false; tvUpdatePanel(); }
+          } catch (e) {}
+        };
+      }
       window.__tvNativeFrame = function (dataUrl) {
-        try {
-          const img = new Image();
-          img.onload = function () {
-            try {
-              if (!tv.nativeCtx) return;
-              tv.nativeCtx.drawImage(img, 0, 0, 1024, 576);
-              tv.nativeTex.needsUpdate = true;
-              if (tv.on && tv.screen) {
-                if (tv.screen.material !== tv.nativeMat) tv.screen.material = tv.nativeMat;
-                tv.nativeMat.color.setScalar(0.62 + tv.brightness * 0.55);
-              }
-              if (tv.loading) { tv.loading = false; tvUpdatePanel(); }
-            } catch (e) {}
-          };
-          img.src = dataUrl;
-        } catch (e) {}
+        try { if (tv._nativeImg) tv._nativeImg.src = dataUrl; } catch (e) {}
       };
+      try { if (typeof NativeBridge.tvSetViewport === 'function') NativeBridge.tvSetViewport(tv.viewport); } catch (e) {}
       window.__tvNativeMeta = function (url, title) {
         try {
           if (url) tv.loadedUrl = decodeURIComponent(url);
@@ -145,7 +162,7 @@
     const f = document.createElement('iframe');
     f.id = 'v54-tvframe'; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
     f.setAttribute('referrerpolicy', 'no-referrer');
-    f.style.width = '1024px'; f.style.height = '576px';
+    const _vc = tvViewCfg(); f.style.width = _vc.w + 'px'; f.style.height = _vc.h + 'px'; f.style.maxWidth = 'none'; f.style.maxHeight = 'none';
     stage.appendChild(f);
     tv.frame = f;
     return f;
@@ -221,9 +238,16 @@
     if (tv.nativeMode) {
       if (!show) return;
       tvNativeInit();
+      // 回归修复：切场景时 tvHideFrame 把屏幕材质换成黑色；回到客厅恢复原生视频材质，不再黑屏
+      try {
+        if (tv.on && tv.screen && tv.nativeMat) {
+          tv.screen.material = tv.nativeMat;
+          tv.nativeMat.color.setScalar(0.66 + tv.brightness * 0.5);
+        }
+      } catch (e) {}
       if (!tv._nativeStarted) {
         try {
-          if (typeof NativeBridge.tvStart === 'function') NativeBridge.tvStart(tv.url || TV_URL);
+          if (typeof NativeBridge.tvStart === 'function') NativeBridge.tvStart(tv.loadedUrl || tv.url || TV_URL);
           tv._nativeStarted = true;
         } catch (e) { tv.err = '原生电视桥接失败：' + e; }
       }
@@ -434,6 +458,7 @@
   function tvProjectFrame(force) {
     if (tv.nativeMode) {
       if (tv.frame && tv._lastVisible !== 'none') { tv.frame.style.display = 'none'; tv._lastVisible = 'none'; }
+      try { if (tv.on && tv.screen && tv.nativeMat && tv.screen.material === tv.blackMat) tv.screen.material = tv.nativeMat; } catch (e) {}
       return;
     }
     const f = tv.frame; if (!f) return;
@@ -481,8 +506,29 @@
       }
 
       if (tv._lastVisible !== 'block') { f.style.display = 'block'; tv._lastVisible = 'block'; }
-      const FW = 1024, FH = 576;
-      const h = solveHomography(sx, sy);
+      const _vc = tvViewCfg(), FW = _vc.w, FH = _vc.h;
+      // 视口等比适配：保持所选设备视口的真实宽高比，居中落在 16:9 电视屏内，多出来的区域就是电视黑边
+      let tx = sx, ty = sy;
+      try {
+        const tvAspect = 2.02 / 1.17;
+        const vAspect = FW / FH;
+        let u0 = 0, u1 = 1, v0 = 0, v1 = 1;
+        if (vAspect > tvAspect) { const f = tvAspect / vAspect; v0 = (1 - f) / 2; v1 = 1 - v0; }
+        else if (vAspect < tvAspect) { const f = vAspect / tvAspect; u0 = (1 - f) / 2; u1 = 1 - u0; }
+        const wp = (u, v) => {
+          // corners 顺序：TL, TR, BR, BL（世界坐标）
+          const tx0 = corners[0].x + (corners[1].x - corners[0].x) * u, ty0 = corners[0].y + (corners[1].y - corners[0].y) * u, tz0 = corners[0].z + (corners[1].z - corners[0].z) * u;
+          const bx0 = corners[3].x + (corners[2].x - corners[3].x) * u, by0 = corners[3].y + (corners[2].y - corners[3].y) * u, bz0 = corners[3].z + (corners[2].z - corners[3].z) * u;
+          return new T.Vector3(tx0 + (bx0 - tx0) * v, ty0 + (by0 - ty0) * v, tz0 + (bz0 - tz0) * v);
+        };
+        const uv4 = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        const qx = [], qy = []; let qok = true;
+        for (let i = 0; i < 4; i++) { const pr = projectStagePoint(av.camera, rect, wp(uv4[i][0], uv4[i][1])); if (pr[2] > 1 || pr[2] < -1) { qok = false; break; } qx.push(pr[0]); qy.push(pr[1]); }
+        if (qok) { tx = qx; ty = qy; }
+      } catch (e) {}
+      if (f.style.width !== FW + 'px') f.style.width = FW + 'px';
+      if (f.style.height !== FH + 'px') f.style.height = FH + 'px';
+      const h = solveHomography(tx, ty);
       if (!h) {
         if (tv._lastVisible !== 'none') { f.style.display = 'none'; tv._lastVisible = 'none'; }
         return;
@@ -686,7 +732,7 @@
       tv.screen = plane; tv.screenTex = tex; tv.screenCtx = x; tv.screenCanvas = c;
     }
 
-    const light = new T.PointLight(0x9fc4ff, 0, 6.5, 1.8); light.position.set(3.3, 1.65, -0.45);
+    const light = new T.PointLight(0x9fc4ff, 0, 6.5, 1.8); light.position.set(0.55, 1.65, 2.75);
     window.__V5Room.root.add(light); tv.light = light;
     tvEnsureFrame();
     // floating touch window（投屏：操作悬浮窗 = 直接操作电视同一份画面，不是独立窗口）
@@ -855,6 +901,23 @@
     } catch (e) {}
   }
   function tvUpdatePanel() { const any = $('#v54-tvstate'); if (!any) return; }
+  function tvSetViewport(mode) {
+    if (!TV_VIEWS[mode]) mode = 'pc';
+    tv.viewport = mode;
+    try { localStorage.setItem('v54_tv_viewport', mode); } catch (e) {}
+    const V = TV_VIEWS[mode];
+    if (tv.frame) {
+      tv.frame.style.width = V.w + 'px'; tv.frame.style.height = V.h + 'px';
+      try { if (!tv.nativeMode && tv.frame.contentWindow) tv.frame.contentWindow.dispatchEvent(new Event('resize')); } catch (e) {}
+    }
+    if (tv.nativeMode) {
+      try { if (typeof NativeBridge.tvSetViewport === 'function') NativeBridge.tvSetViewport(mode); } catch (e) {}
+    }
+    tv._forceProj = true; tv._projKey = ''; tv._lastTransform = ''; tv._lastClip = ''; _lastMaskClip = ''; _lastMaskKey = '';
+    try { if (tv.frame) tv.frame.style.clipPath = ''; } catch (e) {}
+    try { tvProjectFrame(true); } catch (e) {}
+    try { refresh(); } catch (e) {}
+  }
   // 遥控器（面板内按钮）动作：网页内焦点高亮 + 方向导航 + OK 确认（电视屏本身不可点）
   function tvDoc() {
     try { const f = tv.frame; if (!f || !f.contentDocument) return null; return f.contentDocument; } catch (e) { return null; }
@@ -1354,7 +1417,10 @@
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     mouse: '<path d="M6 3.5l11.5 7.3-5 1.3 2.7 5.4-2.4 1.2-2.7-5.4-3.6 3.6z"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7"/>'
+    check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    monitor: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>',
+    tablet: '<rect x="5.5" y="3" width="13" height="18" rx="2.2"/><path d="M11 17.6h2"/>',
+    phone: '<rect x="7.2" y="2.5" width="9.6" height="19" rx="2.2"/><path d="M10.8 18.4h2.4"/>'
   };
   function tvIco(name) { return '<svg class="tvico" viewBox="0 0 24 24" aria-hidden="true">' + (TV_ICO[name] || '') + '</svg>'; }
   function renderTvPanel() {
@@ -1365,6 +1431,10 @@
         <div class="tvp-bezel"><div class="tvp-glass"><span class="tvp-scan"></span><div class="tvp-glass-txt"><b>${tv.on ? (tv.title || 'TV') : 'TV OFF'}</b><em>${tv.on ? (tv.loading ? '正在投屏…' : srcTxt) : '点击下方电源键开机'}</em></div></div><i class="tvp-stand"></i></div>
         <div class="tvp-meta"><span class="tvp-pill ${tv.on ? 'on' : ''}"><i class="tvp-led"></i>${st}</span><span class="tvp-mode">${tv.nativeMode ? '原生投屏 · 3D 屏幕直贴' : '网页兼容 · 同源投射'}</span></div>
         <div id="v54-tvstate" class="tvp-hidden-state">${tv.err || ''}</div>
+      </div>
+      <div class="tvp-vpbar" role="group" aria-label="电视显示视口">
+        <span>显示视口</span>
+        ${Object.keys(TV_VIEWS).map((k) => `<button type="button" class="${tv.viewport === k ? 'on' : ''}" data-tvview="${k}" aria-pressed="${tv.viewport === k}">${tvIco(k === 'pc' ? 'monitor' : k === 'tablet' ? 'tablet' : 'phone')}<span>${TV_VIEWS[k].label}</span><em>${TV_VIEWS[k].sub}</em></button>`).join('')}
       </div>
       <div class="tvp-actions">
         <button class="tvp-power ${tv.on ? 'on' : ''}" data-tv="power" aria-label="${tv.on ? '关机' : '开机'}">${tvIco('power')}<span>${tv.on ? '关机' : '开机'}</span></button>
@@ -1503,6 +1573,8 @@
 
   /* ===================== 面板/全局事件委托 ===================== */
   document.addEventListener('click', function (e) {
+    const vpBtn = e.target && e.target.closest ? e.target.closest('[data-tvview]') : null;
+    if (vpBtn) { try { tvSetViewport(vpBtn.dataset.tvview); } catch (er) {} return; }
     const modeBtn = e.target && e.target.closest ? e.target.closest('[data-tvmode],[data-tvm]') : null;
     if (modeBtn) {
       try {
@@ -1640,7 +1712,7 @@
   }
   window.__v54 = {
     onEditorEnter, onEditorExit,
-    tv, openFloat, tvTogglePower, toggleRoomLight, toggleDoor, tvRemote, tvLoad, tvLoadFloatMirror, tvShowFrame,
+    tv, openFloat, tvTogglePower, toggleRoomLight, toggleDoor, tvRemote, tvLoad, tvLoadFloatMirror, tvShowFrame, tvSetViewport, TV_VIEWS,
     store: storeState, storeLib, storeState,
     renderStorePanel: storeHtml, renderTvPanel, renderInteractPanel, renderLevelPanel: levelHtml,
     get studio() { return { grid, customRoot, buildCustomScene, selObj: () => selObj }; }

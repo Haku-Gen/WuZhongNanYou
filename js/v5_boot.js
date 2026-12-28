@@ -17,8 +17,9 @@
   try { if (window.__V5RoomBuild) window.__V5RoomBuild(av); } catch (e) { console.warn('[v5] room build', e); }
   const ROOM_BOX = { minX: -4.0, maxX: 4.0, minZ: -3.1, maxZ: 3.32, maxY: 2.88 };
   const RUIN_BOX = { minX: -4.45, maxX: 4.45, minZ: -2.85, maxZ: 3.15, maxY: 4.1 };
+  const STREET_BOX = { minX: -17.2, maxX: 17.2, minZ: 4.15, maxZ: 24.2, maxY: 4.1 };
 
-  function roomActive() { return !!((window.__V5Room && window.__V5Room.active) || (window.__V7Ruin && window.__V7Ruin.active)); }
+  function roomActive() { return !!((window.__V5Room && window.__V5Room.active) || (window.__V8Street && window.__V8Street.active) || (window.__V7Ruin && window.__V7Ruin.active)); }
   function applyRoomLightsForOld() { /* 旧场景由 original setScene 重置 */ }
 
   const origSetScene = P.setScene;
@@ -27,6 +28,7 @@
     // 先按旧逻辑清空场景/灯光（传 default 会重置成紫调，随后官方客厅接管）
     if (next === 'official') {
       try { if (window.__V7Ruin && window.__V7Ruin.active) window.__V7Ruin.deactivate(); } catch (e) {}
+      try { if (window.__V8Street && window.__V8Street.active) window.__V8Street.deactivate(); } catch (e) {}
       const keepMove = this.groupOffset ? this.groupOffset.clone() : null;
       origSetScene.call(this, 'default');
       this.sceneId = 'official';
@@ -44,7 +46,26 @@
       this.mode = 'orbit';
       this.ground();
       if (window.__move21) window.__move21.reset();
+      if (window.__V54 && window.__V54.tv && window.__V54.tv.on) { try { setTimeout(() => window.__V54.tvShowFrame(true), 80); } catch (e) {} }
+      if (window.__V8Env) setTimeout(() => { try { window.__V8Env.apply(true); } catch (e) {} }, 60);
       this.log('场景 → 自建客厅 3D（可旋转镜头 / 可走动）');
+    } else if (next === 'street') {
+      try { if (window.__V7Ruin && window.__V7Ruin.active) window.__V7Ruin.deactivate(); } catch (e) {}
+      try { if (window.__V5Room && window.__V5Room.active) window.__V5Room.deactivate(); } catch (e) {}
+      origSetScene.call(this, 'default');
+      this.sceneId = 'street';
+      if (window.__V8Street) window.__V8Street.activate();
+      this.clampBox = STREET_BOX;
+      this._v5YOff = 0; this._v5FreeCam = false;
+      const sx = (this.groupOffset && this.groupOffset.x) || -2.6, sz = (this.groupOffset && this.groupOffset.z) || 4.95;
+      this.target.set(sx, 1.35, sz); this.pan.set(0, 0, 0);
+      this.theta = 0.0; this.phi = 1.40; this.radius = 4.9;
+      this.camera.fov = 46; this.camera.updateProjectionMatrix();
+      this.mode = 'orbit';
+      this.ground();
+      if (window.__V54 && window.__V54.tv && window.__V54.tvHideFrame) { try { window.__V54.tvHideFrame(); } catch (e) {} }
+      if (window.__V8Env) setTimeout(() => { try { window.__V8Env.apply(true); } catch (e) {} }, 60);
+      this.log('场景 → 日式街道 3D（樱花神社 + 自建别墅外观）');
     } else if (next === 'ruin') {
       try { if (window.__V5Room && window.__V5Room.ready) window.__V5Room.deactivate(); } catch (e) {}
       origSetScene.call(this, 'default');
@@ -62,6 +83,8 @@
     } else {
       if (window.__V5Room && window.__V5Room.ready) window.__V5Room.deactivate();
       try { if (window.__V7Ruin && window.__V7Ruin.active) window.__V7Ruin.deactivate(); } catch (e) {}
+      try { if (window.__V8Street && window.__V8Street.active) window.__V8Street.deactivate(); } catch (e) {}
+      if (window.__V8Street && window.__V8Street.setHouseVisible) window.__V8Street.setHouseVisible(false);
       this.clampBox = null;
       this.sceneId = next;
       origSetScene.call(this, next);
@@ -100,14 +123,14 @@
       near:  { target: [tx, 1.28, tz], theta: 0, phi: 1.46, radius: 2.0, fov: 36 },
       bust:  { target: [tx, 1.46, tz], theta: 0, phi: 1.52, radius: 1.35, fov: 32 },
       face:  { target: [tx, 1.67, tz], theta: 0, phi: 1.57, radius: 0.78, fov: 22 },
-      pano:  { target: [0.3, 1.0, -0.8], theta: 0.36, phi: 1.31, radius: 5.0, fov: 52 },
-      pano2: { target: [-0.2, 0.98, -0.9], theta: -0.55, phi: 1.30, radius: 4.9, fov: 52 },
+      pano:  { target: [0.35, 1.08, 1.15], theta: -2.42, phi: 1.41, radius: 5.4, fov: 62 },
+      pano2: { target: [0.15, 1.15, -0.85], theta: -0.74, phi: 1.38, radius: 4.8, fov: 58 },
       sofa:  { target: [0.55, 0.86, -2.35], theta: 0.55, phi: 1.36, radius: 2.7, fov: 44 },
       coffee:{ target: [0.50, 0.48, -1.55], theta: 0.45, phi: 1.05, radius: 1.9, fov: 38 },
-      tv:    { target: [3.9, 1.52, -0.45], theta: -1.10, phi: 1.43, radius: 3.15, fov: 44 },
-      window:{ target: [-3.9, 1.42, -0.55], theta: 1.45, phi: 1.56, radius: 4.35, fov: 46 },
+      tv:    { target: [0.55, 1.52, 3.42], theta: 3.10, phi: 1.42, radius: 3.0, fov: 42 },
+      window:{ target: [-4.05, 1.55, -0.55], theta: 1.50, phi: 1.54, radius: 3.8, fov: 48 },
       lamp:  { target: [-1.65, 1.1, -2.65], theta: 0.55, phi: 1.42, radius: 2.5, fov: 40 },
-      door:  { target: [-0.4, 1.25, 3.5], theta: 3.12, phi: 1.50, radius: 3.0, fov: 48 }
+      door:  { target: [-2.25, 1.25, 3.25], theta: 2.34, phi: 1.42, radius: 3.4, fov: 52 }
     }[name] || (window.__V7Ruin && window.__V7Ruin.active ? null : {}));
     if (!cfg.target) return false;
     av._glide = null;
