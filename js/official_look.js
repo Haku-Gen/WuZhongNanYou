@@ -72,7 +72,7 @@
     t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.flipY = false; t.needsUpdate = true;
     return t;
   }
-  function makeEyeTex(srcCanvas, hex) {
+  function makeEyeTex(srcCanvas, hex, maskData) {
     const S = 1024;
     const c = document.createElement('canvas'); c.width = c.height = S;
     const x = c.getContext('2d');
@@ -82,7 +82,7 @@
     const col = new T.Color(hex || '#4d78ad');
     const R = Math.round(col.r * 255), G = Math.round(col.g * 255), Bl = Math.round(col.b * 255);
     for (let i = 0; i < d.length; i += 4) {
-      if (d[i] > 120) {
+      if ((maskData ? maskData[i] : d[i]) > 120) {
         const l = (0.3 * d[i] + 0.6 * d[i + 1] + 0.1 * d[i + 2]) / 255;
         const t = Math.pow(l, 1.15);
         if (isDefault) {
@@ -119,7 +119,7 @@
       t.needsUpdate = true;
     };
     const [skinClean, skinNormal, toupi, hairImg, hair2Img, eyeA, eyeB] = await Promise.all([
-      loadTex('models/official/tex/skin_clean.png', cfgSkin),
+      loadTex('models/official/tex/skin_cool.png', cfgSkin),
       loadTex('models/official/tex/morph/11_皮肤_N.png', cfgNormal),
       loadTex('models/official/tex/toupi_albedometal.png', (t) => { if (t) { t.encoding = T.sRGBEncoding; t.anisotropy = 8; } }),
       loadImg('models/official/tex/hair_bake_opacity.png'),
@@ -141,9 +141,15 @@
     }
     // 官方 v4 眼睛合成贴图
     if (eyeA && eyeB) {
-      const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
-      x.drawImage(eyeA, 0, 0, S, S); x.drawImage(eyeB, 0, 0, S, S);
-      tex.eyeSrcCanvas = c; tex.eyeV4 = makeEyeTex(c, '#4d78ad');
+      const S = 1024;
+      // 官方 v4 的做法：眼白/虹膜底图来自 Eye_D1；只用 Eye_Mask_Map 白色区域给虹膜上色，不能把整张合成图高亮像素都染蓝
+      const cA = document.createElement('canvas'); cA.width = cA.height = S; const xA = cA.getContext('2d');
+      xA.drawImage(eyeA, 0, 0, S, S);
+      const cM = document.createElement('canvas'); cM.width = cM.height = S; const xM = cM.getContext('2d');
+      xM.drawImage(eyeA, 0, 0, S, S); xM.drawImage(eyeB, 0, 0, S, S);
+      const maskData = xM.getImageData(0, 0, S, S).data;
+      tex.eyeSrcCanvas = cA; tex.eyeMaskData = maskData;
+      tex.eyeV4 = makeEyeTex(cA, '#4d78ad', maskData);
     }
     window.__skinN = skinNormal;
     window.__skinTex = skinClean;
@@ -152,10 +158,11 @@
   })();
   window.__v5TexReady = V5.ready;
 
+  const DEFAULT_SKIN = '#f7f8fb'; // 默认冷白皮（近白微冷调，skin_cool 贴图已提亮去黄）
   function normSkinColor(c) {
-    if (!c) return '#d2a480';
+    if (!c) return DEFAULT_SKIN;
     const s = String(c).trim().toLowerCase();
-    if (s === '#ffffff' || s === '#fff' || s === 'white') return '#d2a480';
+    if (s === '#ffffff' || s === '#fff' || s === 'white') return DEFAULT_SKIN;
     return c;
   }
 
@@ -392,7 +399,7 @@
     const c = (this.colors && this.colors.eye) || '#4d78ad';
     const cache = V5.textures._eyeCache || (V5.textures._eyeCache = {});
     const key = String(c).toLowerCase();
-    if (!cache[key]) cache[key] = makeEyeTex(V5.textures.eyeSrcCanvas, key);
+    if (!cache[key]) cache[key] = makeEyeTex(V5.textures.eyeSrcCanvas, key, V5.textures.eyeMaskData);
     const t = cache[key];
     window.__eyeTex = t;
     this.eachMaterial(this.body, (m) => {

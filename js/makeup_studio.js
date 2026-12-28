@@ -1,6 +1,6 @@
 /* 巳泷酒馆 · 官方角色工坊 v2
    妆容：唇色 / 眼影 / 腮红 / 高光 / 阴影，每层独立可调 位置X/Y · 大小 · 水平/垂直拉伸 · 旋转 · 浓度/范围
-        基础皮肤为去妆版 skin_plain.png，默认叠回当前确认妆容；其他由玩家探索；捏脸后不适配可手动兜底微调。
+        基础皮肤为去妆版 skin_cool_plain.png（冷白底皮），默认叠回当前确认妆容；其他由玩家探索；捏脸后不适配可手动兜底微调。
    纹身：透明底 PNG，可在身体任意表面点击/拖动贴附（自动找最近骨骼跟随动画），并调大小/旋转/透明度/微调。 */
 (function(){
   const T = window.THREE;
@@ -253,9 +253,9 @@
     const baseImg=new Image(); baseImg.onload=()=>{ img.src=''; window.__skinTex.image=img; // keep original reference; replace below via canvas
       // 直接用去妆图重画底图，再接管材质
       if(baseCanvas){ baseCtx.clearRect(0,0,6144,2048); baseCtx.drawImage(baseImg,0,0,6144,2048); rctx.clearRect(0,0,6144,2048); rctx.drawImage(baseCanvas,0,0); if(rtTex) rtTex.needsUpdate=true; drawMakeup(); }
-      else { img.src='models/official/tex/skin_plain.png'; img.onload=waitImg; }
+      else { img.src='models/official/tex/skin_cool_plain.png'; img.onload=waitImg; }
     };
-    baseImg.src='models/official/tex/skin_plain.png';
+    baseImg.src='models/official/tex/skin_cool_plain.png';
   }
 
   /* ---------- UI 同步 ---------- */

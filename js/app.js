@@ -45,12 +45,13 @@
     { id: 'w3', key: '摸头', enabled: true, text: '奈岐 被摸头时会先僵一下，然后假装不在意，但不会躲开。' }
   ];
 
+  const DEFAULT_SKIN = '#f7f8fb';
   const DEFAULT_STATE = {
-    version: 6,
+    version: 7,
     look: {
       morph: {},
       shape: {},
-      colors: { skin: '#d2a480', hair: '#14100e', eye: '#4d78ad', brow: '#171210', lash: '#141014' },
+      colors: { skin: DEFAULT_SKIN, hair: '#14100e', eye: '#4d78ad', brow: '#171210', lash: '#141014' },
       skinAdj: { hue: 0, sat: 1, contrast: 1, brightness: 1, warm: 0 },
       hairFx: { density: 1, thickness: 0.25 },
       parts: {},
@@ -63,8 +64,8 @@
       fine: {}
     },
     lookSlots: [
-      { name: '官方默认', morph: {}, shape: {}, colors: { skin: '#d2a480', hair: '#14100e', eye: '#4d78ad', brow: '#171210', lash: '#141014' }, hair: 'hair1', outfit: ['shirt', 'pants', 'sneakers_socks'] },
-      { name: '黑发白衬', morph: {}, shape: {}, colors: { skin: '#d2a480', hair: '#0b0a0a', eye: '#355f96', brow: '#0e0c0b', lash: '#0d0b0d' }, hair: 'hair1', outfit: ['shirt', 'pants', 'sneakers_socks', 'stud'] },
+      { name: '官方默认', morph: {}, shape: {}, colors: { skin: DEFAULT_SKIN, hair: '#14100e', eye: '#4d78ad', brow: '#171210', lash: '#141014' }, hair: 'hair1', outfit: ['shirt', 'pants', 'sneakers_socks'] },
+      { name: '黑发白衬', morph: {}, shape: {}, colors: { skin: DEFAULT_SKIN, hair: '#0b0a0a', eye: '#355f96', brow: '#0e0c0b', lash: '#0d0b0d' }, hair: 'hair1', outfit: ['shirt', 'pants', 'sneakers_socks', 'stud'] },
       null, null, null
     ],
     scene: 'official',
@@ -110,13 +111,13 @@
     if (!raw) return mergeDeep(DEFAULT_STATE, {});
     try {
       const obj = JSON.parse(raw);
-      if (!obj.version || obj.version < 6) {
-        // v6：完整版接入官方 v4 人物 + 官方 3D 客厅 + 妆容纹身；外观参数全部回到官方初始值，聊天/API/世界书保留
+      if (!obj.version || obj.version < 7) {
+        // v7：人物外观回退官方 v4 验收版；默认冷白皮（重置旧版暖棕默认肤色/调色），聊天/API/世界书保留
         const keepChat = obj.chat || {};
-        obj.version = 6;
+        obj.version = 7;
         obj.look = mergeDeep(DEFAULT_STATE.look, {});
         obj.lookSlots = mergeDeep(DEFAULT_STATE.lookSlots, []);
-        obj.scene = 'official';
+        obj.scene = obj.scene || 'official';
         obj.chat = keepChat;
       }
       return mergeDeep(DEFAULT_STATE, obj);
@@ -806,7 +807,7 @@
     }
     if (tab === 'color') {
       const colors = look.colors;
-      const swatches = ['#f6dfe0', '#e8c4b8', '#d8a88f', '#b97f63', '#8a5a44', '#5e3a2c'];
+      const swatches = ['#f7f8fb', '#f6dfe0', '#e8c4b8', '#d8a88f', '#b97f63', '#8a5a44', '#5e3a2c'];
       let h = '<div class="sec"><div class="sec-title">肤色与发色 <span>实时材质</span></div>';
       h += colorRow('肤色', 'skin', colors.skin, swatches);
       h += colorRow('发色', 'hair', colors.hair, ['#111118', '#2a211d', '#5b3a2a', '#a8764f', '#d9c7a8', '#8e8e9a']);
