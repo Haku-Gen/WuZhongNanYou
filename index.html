@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d14">
 <title>屋中男友</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d14'/%3E%3Ctext x='16' y='22' font-size='18' font-family='Georgia,serif' fill='%23e4c48f' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/patch200.css">
 <link rel="stylesheet" href="css/v3ai.css">
 <link rel="stylesheet" href="css/v5_beauty.css">
 <link rel="stylesheet" href="css/v5_integration.css">
+<link rel="stylesheet" href="css/ui_polish.css">
 </head>
 <body>
+
 <div id="app">
   <div id="stage" class="scene-default">
     <div class="bg-layer"></div>
@@ -44,6 +47,11 @@
       <button class="rail-btn" data-panel="studio"><svg><use href="#i-user"/></svg><span>工作室</span></button>
       <button class="rail-btn" data-panel="world"><svg><use href="#i-globe"/></svg><span>世界</span></button>
       <button class="rail-btn" data-panel="music"><svg><use href="#i-music"/></svg><span>音乐</span></button>
+      <button class="rail-btn" data-act="cam" title="镜头"><svg><use href="#i-lens"/></svg><span>镜头</span></button>
+      <button class="rail-btn" data-panel="tv"><svg><use href="#i-tv"/></svg><span>电视</span></button>
+      <button class="rail-btn" data-panel="store"><svg><use href="#i-shop"/></svg><span>商店</span></button>
+      <button class="rail-btn" data-panel="interact"><svg><use href="#i-hand"/></svg><span>互动</span></button>
+      <button class="rail-btn" data-panel="level"><svg><use href="#i-brick"/></svg><span>场景编辑</span></button>
       <button class="rail-btn" data-panel="ai"><svg><use href="#i-book"/></svg><span>AI 工坊</span></button>
     </aside>
 
@@ -80,7 +88,7 @@
         </div>
       </div>
       <div class="dlg-body" id="dlgBody">
-        <div class="msg sys">原版电脑端已移植。模型、骨骼、发型、衣装、捏脸与场景都在这里。</div>
+        <div class="msg sys">欢迎回来，奈岐已经在房间里等你了。</div>
       </div>
       <div class="typing" id="typing"><i></i><i></i><i></i><span>奈岐 正在看你</span></div>
     </div>
@@ -171,25 +179,19 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="m3 11 18-8-7 18-3-7-8-3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="4.2" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 20h6M12 16.2V20m-2-10.4 4.4 2.4L10 14.4v-4.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8.5 12V5.8a1.4 1.4 0 0 1 2.8 0V11m0-5.8a1.4 1.4 0 0 1 2.8 0V11m0-4.6a1.4 1.4 0 0 1 2.8 0V13m0-4.2a1.4 1.4 0 0 1 2.8 0v5.7c0 3.6-2.6 6.3-6.2 6.3h-1.2c-2.5 0-4-1.3-5.3-3.4L4 14.2c-.6-1 .1-2.2 1.3-2.2.7 0 1.3.3 1.7.9L8.5 15V12Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-brick" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 7.5 12 12l8-4.5M12 12v9M8 5.2l8 4.5v4.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 </svg>
 
+
+<script src="js/fflate.js"></script>
+<script src="js/bundle_runtime.js"></script>
 <script src="js/three.min.js"></script>
 <script src="js/GLTFLoader.js"></script>
 <script src="js/DRACOLoader.js"></script>
-<script src="js/vendor/fflate.js"></script>
-<script>
-/* 官方 body_morph.glb 分 3 片存放（适配 GitHub 单文件 100MB 限制），运行时无缝合并 */
-(function(){var _f=window.fetch?window.fetch.bind(window):null;if(!_f)return;var cache=null;
-window.fetch=function(input,init){var u=typeof input==='string'?input:(input&&input.url)||'';
-if(/models\/orig\/body_morph\.glb($|\?)/.test(u)&&!/part\d/.test(u)){
- if(cache)return Promise.resolve(new Response(cache,{status:200,headers:{'Content-Type':'model/gltf-binary','Content-Length':String(cache.size)}}));
- var idx=u.indexOf('models/orig/body_morph.glb');var base=u.slice(0,idx)+'models/orig/body_morph.glb';var ps=[],p=Promise.resolve();
- for(var i=1;i<=3;i++){(function(k){p=p.then(function(){return _f(base+'.part'+k);}).then(function(r){if(!r.ok)throw new Error('body part '+k+' HTTP '+r.status);return r.arrayBuffer();}).then(function(b){ps.push(b);});})(i);}
- return p.then(function(){var len=0;ps.forEach(function(b){len+=b.byteLength;});var out=new Uint8Array(len),off=0;ps.forEach(function(b){out.set(new Uint8Array(b),off);off+=b.byteLength;});cache=new Blob([out],{type:'model/gltf-binary'});return new Response(cache,{status:200,headers:{'Content-Type':'model/gltf-binary','Content-Length':String(len)}});});
-}
-return _f(input,init);};})();
-</script>
-
+<script src="js/body_morph_merge.js"></script>
 <script src="js/vendor/jszip.min.js"></script>
 <script src="js/vendor/NURBSUtils.js"></script>
 <script src="js/vendor/NURBSCurve.js"></script>
@@ -220,6 +222,8 @@ return _f(input,init);};})();
 <script src="js/official_room_v5.js"></script>
 <script src="js/v5_boot.js"></script>
 <script src="js/makeup_studio.js"></script>
-<script>(function(){function fit(){var l=window.innerWidth>window.innerHeight*1.05;document.body.classList.toggle("land",l);document.documentElement.style.setProperty("--vh",window.innerHeight+"px");}fit();window.addEventListener("resize",fit);window.addEventListener("orientationchange",function(){setTimeout(fit,260);setTimeout(fit,700);});})();</script>
+<script src="js/enhance.js"></script>
+<script src="js/store_tv.js"></script>
+<script src="js/fit.js"></script>
 </body>
 </html>

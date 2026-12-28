@@ -1,3 +1,4 @@
+/* js/v3ai.js */
 /* ==========================================================================
  * 屋中男友 v3 AI 工坊 (v3ai)
  * - 本机 GGUF：上传即用（wllama / llama.cpp WASM 真正在本机推理聊天）
@@ -825,3 +826,4 @@
     setTimeout(() => { try { const a = aiState(); a.props.forEach((p) => buildProp(p)); restoreProps(); } catch (e) {} }, 1500);
   }, 400);
 })(window);
+

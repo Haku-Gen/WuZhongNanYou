@@ -1,3 +1,4 @@
+/* js/vendor/BVHLoader.js */
 ( function () {
 
 	/**
@@ -393,3 +394,4 @@
 	THREE.BVHLoader = BVHLoader;
 
 } )();
+

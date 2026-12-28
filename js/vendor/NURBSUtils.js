@@ -1,3 +1,4 @@
+/* js/vendor/NURBSUtils.js */
 ( function () {
 
 	/**
@@ -437,3 +438,4 @@ returns point for given (u, v)
 	THREE.NURBSUtils.findSpan = findSpan;
 
 } )();
+

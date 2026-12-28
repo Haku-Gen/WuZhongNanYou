@@ -1,3 +1,4 @@
+/* js/vendor/FBXLoader.js */
 ( function () {
 
 	/**
@@ -3679,3 +3680,4 @@
 	THREE.FBXLoader = FBXLoader;
 
 } )();
+

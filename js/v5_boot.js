@@ -1,3 +1,4 @@
+/* js/v5_boot.js */
 /* v5 完整版整合层：官方客厅接入 + 旧版自由镜头 + 行走跟随 + 妆容/纹身嵌入 */
 (function () {
   'use strict';
@@ -124,39 +125,44 @@
       if (!roomActive()) return;
       if (this.amount < 0.01) return;
       const a = this.amount;
-      const sw = Math.sin(this.phase);
-      const ox = sw * 0.40 * a;
-      // 世界 X 轴（左右方向）= 迈腿/摆臂的转轴；转到各骨骼父空间再乘，避免 UE 骨骼本地轴把腿拧转
+      const sw = Math.sin(this.phase), cw = Math.cos(this.phase);
+      const ox = sw * 0.46 * a;
       const targets = [
         ['thigh_l', ox], ['thigh_r', -ox],
-        ['calf_l', Math.max(0, -sw) * 0.55 * a], ['calf_r', Math.max(0, sw) * 0.55 * a],
-        ['upperarm_l', -ox * 0.55], ['upperarm_r', ox * 0.55],
-        ['lowerarm_l', Math.max(0, -sw) * 0.20 * a], ['lowerarm_r', Math.max(0, sw) * 0.20 * a]
+        ['calf_l', Math.max(0, -sw) * 0.85 * a], ['calf_r', Math.max(0, sw) * 0.85 * a],
+        ['foot_l', Math.max(0, -sw) * 0.16 * a - Math.max(0, sw) * 0.08 * a],
+        ['foot_r', Math.max(0, sw) * 0.16 * a - Math.max(0, -sw) * 0.08 * a],
+        ['upperarm_l', -ox * 0.62], ['upperarm_r', ox * 0.62],
+        ['lowerarm_l', Math.max(0, -sw) * 0.30 * a + 0.07 * a], ['lowerarm_r', Math.max(0, sw) * 0.30 * a + 0.07 * a],
+        ['clavicle_l', -sw * 0.03 * a], ['clavicle_r', sw * 0.03 * a]
       ];
+      const twists = [['spine_02', -sw * 0.065 * a], ['spine_01', -sw * 0.03 * a], ['neck_01', sw * 0.04 * a]];
       const parts = [];
       if (avatar.body) parts.push(avatar.body);
       Object.keys(avatar.parts || {}).forEach((k) => { if (k !== 'body' && avatar.parts[k]) parts.push(avatar.parts[k]); });
-      const worldAxis = new T.Vector3(1, 0, 0);
+      const worldX = new T.Vector3(1, 0, 0), worldY = new T.Vector3(0, 1, 0);
       const pq = new T.Quaternion(), axis = new T.Vector3(), dq = new T.Quaternion();
+      const rot = (bones, bn, ang, worldAxis) => {
+        if (Math.abs(ang) < 1e-4) return;
+        const b = bones[bn]; if (!b) return;
+        if (b.parent) { b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(pq); axis.copy(worldAxis).applyQuaternion(pq.invert()).normalize(); }
+        else axis.copy(worldAxis);
+        dq.setFromAxisAngle(axis, ang);
+        b.quaternion.multiply(dq);
+        b.updateMatrix();
+      };
       parts.forEach((part) => {
         const bones = part && part.bones; if (!bones) return;
-        targets.forEach(([bn, ang]) => {
-          if (Math.abs(ang) < 1e-4) return;
-          const b = bones[bn]; if (!b) return;
-          if (b.parent) {
-            b.parent.updateWorldMatrix(true, false);
-            b.parent.getWorldQuaternion(pq);
-            axis.copy(worldAxis).applyQuaternion(pq.invert()).normalize();
-          } else axis.copy(worldAxis);
-          dq.setFromAxisAngle(axis, ang);
-          b.quaternion.multiply(dq);
-          b.updateMatrix();
-          b.updateMatrixWorld(true);
-        });
+        targets.forEach(([bn, ang]) => rot(bones, bn, ang, worldX));
+        twists.forEach(([bn, ang]) => rot(bones, bn, ang, worldY));
       });
-      // 身体轻微上下起伏
-      const bob = Math.abs(sw) * 0.016 * a;
-      if (avatar.modelRoot && avatar._rootBasePos) avatar.modelRoot.position.y = avatar._rootBasePos.y + bob;
+      // 身体轻微上下起伏（每步两次）+ 左右重心移动
+      const bob = (0.5 - 0.5 * Math.cos(this.phase * 2)) * 0.020 * a;
+      const swayX = sw * 0.012 * a;
+      if (avatar.modelRoot && avatar._rootBasePos) {
+        avatar.modelRoot.position.y = avatar._rootBasePos.y + bob;
+        avatar.modelRoot.position.x = avatar._rootBasePos.x + swayX;
+      }
     }
   };
   window.__V5Gait = gait;

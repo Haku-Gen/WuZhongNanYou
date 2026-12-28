@@ -1,3 +1,4 @@
+/* js/vendor/3MFLoader.js */
 ( function () {
 
 	/**
@@ -1304,3 +1305,4 @@
 	THREE.ThreeMFLoader = ThreeMFLoader;
 
 } )();
+

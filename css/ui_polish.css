@@ -1,0 +1,130 @@
+/* css/ui_polish.css — v5.6 界面精修：不改功能结构，只统一间距、圆角、边框、层次与质感 */
+
+:root {
+  --panel-grad: linear-gradient(165deg, rgba(22, 25, 38, .72), rgba(12, 14, 22, .66));
+  --panel-grad-2: linear-gradient(165deg, rgba(26, 30, 44, .82), rgba(14, 16, 25, .74));
+  --soft-shadow: 0 12px 34px rgba(0, 0, 0, .38);
+  --gold-line: rgba(228, 196, 143, .34);
+}
+
+/* ---------- 全局控件 ---------- */
+button, .rail-btn, .chip, .tile, .qitem, .btn, .mini, .wbtn, .c-btn {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease,
+    box-shadow .16s ease, transform .12s ease;
+}
+button:active, .rail-btn:active, .qitem:active, .tile:active, .btn:active { transform: translateY(1px); }
+
+input[type="text"], input[type="password"], input[type="number"], textarea, select {
+  border-color: rgba(255, 255, 255, .10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--gold-line);
+  box-shadow: 0 0 0 3px rgba(228, 196, 143, .10);
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar { gap: 10px; }
+.brand-mark {
+  background: var(--gold-grad);
+  color: #1a1408 !important;
+  border: 1px solid rgba(241, 216, 168, .35);
+  box-shadow: 0 4px 14px rgba(228, 196, 143, .18);
+}
+.brand-text b { letter-spacing: .22em; }
+.topbar .icon-btn {
+  background: var(--panel-grad);
+  border-color: rgba(255, 255, 255, .10);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+}
+.topbar .icon-btn:active { color: var(--gold); }
+
+/* ---------- 左侧功能栏 ---------- */
+.rail {
+  background: var(--panel-grad);
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 18px;
+  box-shadow: var(--soft-shadow);
+  backdrop-filter: none;
+}
+.rail-btn {
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink-2);
+}
+.rail-btn:hover { background: rgba(255, 255, 255, .055); }
+.rail-btn.active {
+  background: var(--gold-grad);
+  border-color: rgba(241, 216, 168, .42);
+  box-shadow: 0 6px 18px rgba(228, 196, 143, .22);
+  color: #1a1408;
+}
+.rail-toggle { border-radius: 12px; }
+
+/* ---------- 面板 / 抽屉 / 工作室 ---------- */
+.sheet-card, .studio-card {
+  background: var(--panel-grad-2);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: var(--soft-shadow);
+  border-radius: 22px 22px 0 0;
+  overflow: hidden;
+}
+@media (orientation: landscape), (min-width: 700px) {
+  .sheet-card, .studio-card { border-radius: 20px; }
+}
+.sheet-head h2, .studio-head b { letter-spacing: .12em; }
+.sec-title { margin-top: 15px; }
+.sec-title:first-child { margin-top: 4px; }
+
+/* 卡片 / 标签 / 列表项 */
+.preset-card, .tile, .scene-card, .qitem, .chip, .grid .tile {
+  background: rgba(255, 255, 255, .045);
+  border-color: rgba(255, 255, 255, .085);
+}
+.preset-card, .tile, .qitem { border-radius: 14px; }
+.tile.active, .qitem.accent, .chip.active, .chip.on {
+  border-color: var(--gold-line);
+  background: rgba(228, 196, 143, .13);
+}
+.btn.primary, .c-btn.send, .qchip.on, .rail-btn.active, .sheet-tabs button.active,
+.studio-tabs button.on, .cam-modes button.on, .qmode.on {
+  box-shadow: 0 6px 16px rgba(228, 196, 143, .18);
+}
+
+/* ---------- 聊天区 ---------- */
+.dialogue, .composer {
+  background: var(--panel-grad-2);
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, .28);
+}
+.msg { box-shadow: 0 2px 10px rgba(0, 0, 0, .16); }
+.msg.bot { background: rgba(255, 255, 255, .08); }
+.msg.user { background: rgba(228, 196, 143, .22); }
+.quick button, .qchip { border-radius: 999px; }
+.c-btn { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); }
+.c-btn.send { border-color: rgba(241, 216, 168, .35); }
+
+/* ---------- 镜头台 / 浮层 ---------- */
+.look-cam, .world-btns .wbtn, .chat-fab, .cam-fab {
+  background: var(--panel-grad-2);
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: var(--soft-shadow);
+}
+.lc-row, .slider, .srow { border-bottom-color: rgba(255, 255, 255, .07); }
+.lc-row span, .sl-label, .srow label { color: var(--ink-2); }
+
+/* ---------- 滚动条 ---------- */
+.sheet-body::-webkit-scrollbar, .studio-body::-webkit-scrollbar, .dlg-body::-webkit-scrollbar, .qpanel-list::-webkit-scrollbar {
+  width: 5px;
+}
+.sheet-body::-webkit-scrollbar-thumb, .studio-body::-webkit-scrollbar-thumb,
+.dlg-body::-webkit-scrollbar-thumb, .qpanel-list::-webkit-scrollbar-thumb {
+  background: rgba(228, 196, 143, .28);
+  border-radius: 5px;
+}
+
+/* ---------- 细节：安全区与触控间距 ---------- */
+.rail-btn, .btn, .mini, .c-btn, .wbtn { min-height: 34px; }
+.sheet-body, .studio-body { padding-bottom: 22px; }
+.sec { margin-bottom: 8px; }

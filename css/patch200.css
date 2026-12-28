@@ -1,3 +1,4 @@
+/* css/patch200.css */
 /* ==========================================================================
    v2.1 单应用深度融合 · 界面与独立面板
    延续仓库版「墨夜 + 香槟金 + 透明透亮」语言：无毛玻璃、清晰细描边、圆润卡片。
@@ -248,3 +249,4 @@ input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; margin-to
 @media (min-width: 760px) {
   .move-fab { right: calc(82px + var(--safe-r)); }
 }
+

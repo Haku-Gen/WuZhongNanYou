@@ -1,3 +1,4 @@
+/* css/v3ai.css */
 /* v3 AI 工坊 / 媒体消息 / 选区 Gizmo 辅助样式 */
 .ai-panel .sec{padding:10px 12px;margin-bottom:12px;border:1px solid rgba(214,183,120,.28);border-radius:14px;background:rgba(20,18,24,.55)}
 .ai-panel .sec-title{margin-bottom:8px;color:#e8d2a4;font-weight:700;font-size:14px}
@@ -27,3 +28,4 @@
 .ai-hf{max-height:280px;overflow:auto}
 .msg .msg-media{display:block;max-width:min(280px,72vw);max-height:300px;border-radius:12px;margin-top:6px;border:1px solid rgba(214,183,120,.3);background:#000}
 .msg .msg-media-note{font-size:11px;color:#b8ad9e;margin-top:4px}
+

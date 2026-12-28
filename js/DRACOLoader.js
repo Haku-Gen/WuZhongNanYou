@@ -1,3 +1,4 @@
+/* js/DRACOLoader.js */
 ( function () {
 
 	const _taskCache = new WeakMap();
@@ -509,3 +510,4 @@
 	THREE.DRACOLoader = DRACOLoader;
 
 } )();
+

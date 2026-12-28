@@ -1,3 +1,4 @@
+/* js/vendor/PLYLoader.js */
 ( function () {
 
 	/**
@@ -574,3 +575,4 @@
 	THREE.PLYLoader = PLYLoader;
 
 } )();
+

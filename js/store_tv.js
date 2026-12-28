@@ -1,0 +1,936 @@
+/* js/store_tv.js */
+/* ============================================================================
+ * store_tv.js v2 — v5.5 扩展层（加载于 enhance.js 之后）
+ *  · 编辑空间（蓝天 + 白网格人台）
+ *  · 3D 电视：真实网页 iframe 透视投影到电视屏上（触屏可交互）+ 遥控面板 + 悬浮窗 + 灯光 + 远处声音
+ *  · 商店 / 电视 / 互动 / 场景编辑：全部接入左侧 sidebar 面板（原生 SVG 图标）
+ *  · 自定义场景（创造模式）
+ * ========================================================================== */
+(function () {
+  'use strict';
+  const T = window.THREE;
+  const CAT = window.AVATAR_CATALOG;
+  if (!T) return;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+  const num = (v, d) => { v = Number(v); return isFinite(v) ? v : d; };
+  const AVget = () => { try { return window.__ling && window.__ling.AV; } catch (e) { return null; } };
+  const STget = () => { try { return window.__ling && window.__ling.state(); } catch (e) { return null; } };
+  const toast = (t) => { try { if (window.toast) window.toast(t); else console.log(t); } catch (e) {} };
+  const refresh = () => { try { if (window.refreshPanels) window.refreshPanels(); } catch (e) {} };
+
+  const style = document.createElement('style');
+  style.textContent = `
+  html body .cam-fab#camFab{display:none !important;}
+  #v54-tvframe{position:absolute;left:0;top:0;transform-origin:0 0;border:0;z-index:4;background:#000;display:none;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.6);pointer-events:none !important;will-change:transform,clip-path;backface-visibility:hidden;}
+  #v54-float{position:fixed;right:10px;top:80px;z-index:70;width:min(480px,calc(100vw - 20px));height:min(560px,58vh);background:#0d1018;border:1px solid rgba(255,255,255,.2);border-radius:14px;display:none;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.6);resize:both;}
+  #v54-float.on{display:flex;}
+  #v54-float .fh{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#151a2a;font-size:12px;color:#cfd6ea;}
+  #v54-float .fh input{flex:1;min-width:0;background:#0c0f18;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#dfe5f5;padding:4px 6px;font-size:11px;}
+  #v54-float iframe{flex:1;width:100%;border:0;background:#fff;}
+  #v54-float .ff{font-size:10px;color:#8f9ab5;padding:4px 8px;}
+  .v54-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px;}
+  .v54-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;}
+  .v54-card b{font-size:12.5px;line-height:1.35;}
+  .v54-card em{font-style:normal;font-size:10px;color:#93a0bf;line-height:1.4;}
+  .v54-card .tag{display:inline-block;font-size:9.5px;color:#ffd9a0;border:1px solid rgba(255,217,160,.35);border-radius:6px;padding:1px 5px;margin:0 4px 3px 0;}
+  .v54-card .btns{display:flex;gap:5px;margin-top:2px;flex-wrap:wrap;}
+  .v54-card .btns button{font-size:11px;padding:5px 8px;}
+  .v54-note{font-size:10.5px;color:#8d99b6;line-height:1.55;margin:6px 0 10px;}
+  .v54-tvstate{font-size:11px;color:#cfd6ea;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:8px 10px;line-height:1.5;word-break:break-all;}
+  .v54-dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:220px;margin:6px auto;}
+  .v54-dpad button{height:36px;}
+  .v54-btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;}
+  .v54-btnrow button{font-size:11.5px;}
+  .v54-btnrow button.primary{background:#3550b8;border-color:#4d6af0;}
+  .v54-objs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0;}
+  .v54-objs button{font-size:11px;}
+  .v54-objs button.on{background:#3550b8;border-color:#4d6af0;}
+  `;
+  document.head.appendChild(style);
+
+  /* ===================== 编辑空间：蓝天 + 白网格 ===================== */
+  let grid = null, edActive = false, customRoot = null, customState = null, levelMode = false, selObj = -1;
+  function ensureGrid(av) {
+    if (!grid) {
+      grid = new T.GridHelper(24, 24, 0xffffff, 0xffffff);
+      grid.material.opacity = 0.5; grid.material.transparent = true; grid.material.depthWrite = false;
+      grid.position.y = 0.002; av.scene.add(grid);
+    }
+    grid.visible = true;
+  }
+  function onEditorEnter(av) {
+    edActive = true;
+    try {
+      if (window.__V5Room && window.__V5Room.ready) window.__V5Room.deactivate();
+      if (customRoot) customRoot.visible = false;
+      tvHideFrame();
+      av.scene.background = new T.Color(0x8fc7ff); av.scene.fog = null;
+      ensureGrid(av);
+      if (av.camera) { av.target.set(0, 1.0, 0); av.radius = 2.5; av.theta = 0.35; av.phi = 1.42; }
+      av.selectMode = false; av.paintMode = false;
+    } catch (e) {}
+  }
+  function onEditorExit(av) {
+    edActive = false;
+    if (grid) grid.visible = false;
+    try { const L = window.__ling; if (L) L.setScene(L.state().scene); } catch (e) {}
+    refresh();
+  }
+  document.addEventListener('click', function (e) {
+    const b = e.target && e.target.closest ? e.target.closest('.rail-btn[data-panel]') : null;
+    if (!b || !edActive) return;
+    const p = b.dataset.panel;
+    if (p !== 'outfit' && p !== 'scene' && p !== 'tv' && p !== 'store' && p !== 'level') {
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      toast('编辑空间中人物仅作人台，不能调整体型 / 表情 / 动作');
+    }
+  }, true);
+
+  /* ===================== 3D 电视：真实网页 iframe 投影 ===================== */
+  const TV_URL = 'https://haku-gen.github.io/Gay.Pro/';
+  const tv = {
+    on: false, url: TV_URL, title: 'TV', brightness: 0.68, volume: 0.55, light: null, audio: null, gain: null,
+    frame: null, screenTex: null, screen: null, loadedUrl: '', loading: false, err: '', srcdocReady: false, fallbackSrc: false,
+    page: 0, history: [], _lastVisible: '', _lastTransform: '', _lastClip: '', _lastFilter: ''
+  };
+  function tvInjectBase(html, base) {
+    if (/<base\s/i.test(html)) return html;
+    return html.replace(/<head([^>]*)>/i, '<head$1><base href="' + base + '">');
+  }
+  function tvEnsureFrame() {
+    if (tv.frame) return tv.frame;
+    const stage = document.getElementById('stage'); if (!stage) return null;
+    const f = document.createElement('iframe');
+    f.id = 'v54-tvframe'; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
+    f.setAttribute('referrerpolicy', 'no-referrer');
+    f.style.width = '1024px'; f.style.height = '576px';
+    stage.appendChild(f);
+    tv.frame = f;
+    return f;
+  }
+  function tvHideFrame() { if (tv.frame) tv.frame.style.display = 'none'; }
+  function tvLoad(url) {
+    if (!url) return;
+    tv.url = url; tv.loading = true; tv.err = ''; tv.page = 0; tv.srcdocReady = false; tv.fallbackSrc = false;
+    tvUpdatePanel();
+    fetch(url, { headers: { Accept: 'text/html' } }).then((r) => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then((html) => {
+      const f = tvEnsureFrame(); if (!f) throw new Error('no stage');
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      tv.title = (doc.title || url).trim();
+      // 用 srcdoc + <base> 让真实站点在 iframe 中运行且与父页面同源，方便遥控器控制
+      try {
+        f.onload = () => {
+          tv.srcdocReady = true; tvUpdatePanel();
+          [60, 500, 1500].forEach((ms) => setTimeout(() => { try { if (!tv.focusEl || !tv.focusEl.isConnected) tvSetupFrameNav(); } catch (e) {} }, ms));
+        };
+        f.srcdoc = tvInjectBase(html, url);
+      } catch (e) { f.src = url; tv.fallbackSrc = true; }
+      tv.loadedUrl = url; tv.loading = false;
+      if (tv.on) tvShowFrame(true);
+      else tvHideFrame();
+      tvUpdatePanel();
+    }).catch((e) => {
+      tv.loading = false; tv.err = '加载失败：' + (e && e.message ? e.message : e) + '（可尝试「重新加载」）';
+      tvUpdatePanel();
+    });
+  }
+  function tvShowFrame(show) {
+    const f = tvEnsureFrame(); if (!f) return;
+    if (!show) { f.style.display = 'none'; return; }
+    if (!tv.loadedUrl) { tvLoad(tv.url || TV_URL); return; }
+    f.style.display = 'block';
+    tvProjectFrame();
+  }
+  // 把 iframe（1024x576）透视映射到电视屏幕在屏幕上的投影四边形
+  function solveHomography(sx, sy) {
+    // 目标点 (sx[i], sy[i]) 对应源矩形 (0,0),(w,0),(w,h),(0,h) -> 归一到单位正方形
+    const x0 = 0, y0 = 0, x1 = 1, y1 = 0, x2 = 1, y2 = 1, x3 = 0, y3 = 1;
+    const dx = [sx[0], sx[1], sx[2], sx[3]], dy = [sy[0], sy[1], sy[2], sy[3]];
+    const src = [[x0, y0], [x1, y1], [x2, y2], [x3, y3]];
+    const A = [], b = [];
+    for (let i = 0; i < 4; i++) {
+      const X = src[i][0], Y = src[i][1];
+      A.push([X, Y, 1, 0, 0, 0, -dx[i] * X, -dx[i] * Y]); b.push(dx[i]);
+      A.push([0, 0, 0, X, Y, 1, -dy[i] * X, -dy[i] * Y]); b.push(dy[i]);
+    }
+    // 高斯消元
+    for (let c = 0; c < 8; c++) {
+      let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      if (Math.abs(A[p][c]) < 1e-12) return null;
+      [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+      for (let r = 0; r < 8; r++) {
+        if (r === c) continue; const k = A[r][c] / A[c][c];
+        if (!k) continue;
+        for (let j = c; j < 8; j++) A[r][j] -= k * A[c][j];
+        b[r] -= k * b[c];
+      }
+    }
+    const h = b.map((v, i) => v / A[i][i]);
+    return h; // [h00,h01,h02,h10,h11,h12,h20,h21] with h22=1
+  }
+  function invHom(h) {
+    // h = [h00,h01,h02,h10,h11,h12,h20,h21] (h22=1) -> inverse 8 params
+    const [a, b, c, d, e, f, g, hh] = h;
+    const A = a * e - b * d, B = b * f - c * e, C = c * d - a * f;
+    const det = A - g * (e * 1 - f * hh) + hh * (d * 1 - e * 0); // not exact; use full 3x3 inverse below
+    // full 3x3 inverse
+    const m = [[a, b, c], [d, e, f], [g, hh, 1]];
+    const det3 = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    if (Math.abs(det3) < 1e-12) return null;
+    const inv = [
+      [(m[1][1] * m[2][2] - m[1][2] * m[2][1]) / det3, (m[0][2] * m[2][1] - m[0][1] * m[2][2]) / det3, (m[0][1] * m[1][2] - m[0][2] * m[1][1]) / det3],
+      [(m[1][2] * m[2][0] - m[1][0] * m[2][2]) / det3, (m[0][0] * m[2][2] - m[0][2] * m[2][0]) / det3, (m[0][2] * m[1][0] - m[0][0] * m[1][2]) / det3],
+      [(m[1][0] * m[2][1] - m[1][1] * m[2][0]) / det3, (m[0][1] * m[2][0] - m[0][0] * m[2][1]) / det3, (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / det3]
+    ];
+    return inv;
+  }
+  function tvScreenCorners(screen) {
+    const box = new T.Box3().setFromObject(screen);
+    if (!box.isEmpty()) {
+      return [
+        new T.Vector3(box.min.x, box.max.y, box.min.z),
+        new T.Vector3(box.max.x, box.max.y, box.min.z),
+        new T.Vector3(box.max.x, box.min.y, box.min.z),
+        new T.Vector3(box.min.x, box.min.y, box.min.z)
+      ];
+    }
+    const p = (screen.geometry && screen.geometry.parameters) || {};
+    const hw = (p.width || 2.02) / 2, hh = (p.height || 1.17) / 2;
+    return [
+      new T.Vector3(-hw, hh, 0), new T.Vector3(hw, hh, 0),
+      new T.Vector3(hw, -hh, 0), new T.Vector3(-hw, -hh, 0)
+    ];
+  }
+
+  function projectStagePoint(cam, rect, world) {
+    const v = world.clone().project(cam);
+    return [(v.x * 0.5 + 0.5) * rect.width + rect.left, (-v.y * 0.5 + 0.5) * rect.height + rect.top, v.z];
+  }
+
+  // 收集走到电视机前面的人物包围盒。这里按 WebGL 场景里真实存在的身体/头发/衣装网格判断层级，
+  // 不再只靠头/骨盆两个骨骼点，避免人物在电视前时被网页 iframe 覆盖住。
+  function collectCharacterFrontBox(av, view, tvZ, cam, rect) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, any = false;
+    const root = av.modelRoot || null;
+    const pushPt = (w) => {
+      const pr = projectStagePoint(cam, rect, w);
+      if (pr[2] > 1 || pr[2] < -1) return;
+      x0 = Math.min(x0, pr[0]); y0 = Math.min(y0, pr[1]);
+      x1 = Math.max(x1, pr[0]); y1 = Math.max(y1, pr[1]);
+      any = true;
+    };
+    if (root) {
+      root.updateMatrixWorld(true);
+      root.traverse((o) => {
+        if (!(o.isMesh || o.isSkinnedMesh) || !o.visible) return;
+        let bb;
+        try { bb = new T.Box3().setFromObject(o); } catch (e) { return; }
+        if (!bb || bb.isEmpty()) return;
+        const center = bb.getCenter(new T.Vector3()).applyMatrix4(view);
+        if (center.z <= tvZ + 0.03) return;
+        const p = [
+          [bb.min.x, bb.min.y, bb.min.z], [bb.max.x, bb.min.y, bb.min.z],
+          [bb.min.x, bb.max.y, bb.min.z], [bb.max.x, bb.max.y, bb.min.z],
+          [bb.min.x, bb.min.y, bb.max.z], [bb.max.x, bb.min.y, bb.max.z],
+          [bb.min.x, bb.max.y, bb.max.z], [bb.max.x, bb.max.y, bb.max.z]
+        ];
+        p.forEach((c) => pushPt(new T.Vector3(c[0], c[1], c[2]).applyMatrix4(root.matrixWorld)));
+      });
+    }
+    // 兜底：头/骨盆骨骼不在模型树里时，仍用两个骨骼点估出身体遮挡范围。
+    const body = av.body;
+    if (body && body.bones && body.bones.head && body.bones.pelvis) {
+      const hp = new T.Vector3().setFromMatrixPosition(body.bones.head.matrixWorld);
+      const pp = new T.Vector3().setFromMatrixPosition(body.bones.pelvis.matrixWorld);
+      const hz = hp.applyMatrix4(view).z, pz = pp.applyMatrix4(view).z;
+      if (hz > tvZ + 0.03 || pz > tvZ + 0.03) {
+        pushPt(hp); pushPt(pp);
+        any = true;
+      }
+    }
+    return any ? [x0, y0, x1, y1] : null;
+  }
+
+  function tvProjectFrame() {
+    const f = tv.frame; if (!f) return;
+    try {
+      const av = AVget(); if (!av || !av.camera || !tv.screen) return;
+      const visible = tv.on && !edActive && !(STget() && STget().scene !== 'official') && window.__V5Room && window.__V5Room.active;
+      if (!visible) {
+        if (tv._lastVisible !== 'none') { f.style.display = 'none'; tv._lastVisible = 'none'; }
+        return;
+      }
+      const stage = document.getElementById('stage'); if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+
+      av.camera.updateMatrixWorld(true);
+      tv.screen.updateMatrixWorld(true);
+      const corners = tvScreenCorners(tv.screen);
+      const sx = [], sy = []; let ok = true;
+      for (let i = 0; i < corners.length; i++) {
+        const pr = projectStagePoint(av.camera, rect, corners[i]);
+        if (pr[2] > 1 || pr[2] < -1) { ok = false; break; }
+        sx.push(pr[0]); sy.push(pr[1]);
+      }
+
+      const camPos = new T.Vector3().setFromMatrixPosition(av.camera.matrixWorld);
+      const center = new T.Vector3(0, 0, 0).applyMatrix4(tv.screen.matrixWorld);
+      const normal = new T.Vector3(0, 0, 1).transformDirection(tv.screen.matrixWorld);
+      const facing = normal.dot(camPos.clone().sub(center));
+      if (!ok || facing <= 0) {
+        if (tv._lastVisible !== 'none') { f.style.display = 'none'; tv._lastVisible = 'none'; }
+        return;
+      }
+
+      if (tv._lastVisible !== 'block') { f.style.display = 'block'; tv._lastVisible = 'block'; }
+      const FW = 1024, FH = 576;
+      const h = solveHomography(sx, sy);
+      if (!h) {
+        if (tv._lastVisible !== 'none') { f.style.display = 'none'; tv._lastVisible = 'none'; }
+        return;
+      }
+
+      const s = [h[0] / FW, h[1] / FH, h[2], h[3] / FW, h[4] / FH, h[5], h[6] / FW, h[7] / FH];
+      const m = [s[0], s[3], 0, s[6], s[1], s[4], 0, s[7], 0, 0, 1, 0, s[2], s[5], 0, 1];
+      const transform = 'matrix3d(' + m.map((v) => Number(v.toFixed(8))).join(',') + ')';
+      const filter = 'brightness(' + (0.45 + tv.brightness * 0.75).toFixed(2) + ')';
+      if (tv._lastTransform !== transform) {
+        f.style.transformOrigin = '0 0';
+        f.style.left = '0px'; f.style.top = '0px';
+        f.style.transform = transform;
+        tv._lastTransform = transform;
+      }
+      if (tv._lastFilter !== filter) { f.style.filter = filter; tv._lastFilter = filter; }
+
+      // 人物遮挡：只把 iframe 上落在人物身前的区域挖空，露出下层 WebGL 人物；层级由 WebGL 深度决定。
+      let clip = '';
+      try {
+        const inv = invHom(h);
+        if (inv) {
+          const view = new T.Matrix4().copy(av.camera.matrixWorld).invert();
+          const tvCenterW = new T.Vector3(0, 0, 0).applyMatrix4(tv.screen.matrixWorld);
+          const tvZ = tvCenterW.applyMatrix4(view).z;
+          const charBox = collectCharacterFrontBox(av, view, tvZ, av.camera, rect);
+          if (charBox) {
+            const qx0 = Math.min(...sx), qx1 = Math.max(...sx), qy0 = Math.min(...sy), qy1 = Math.max(...sy);
+            const ix0 = Math.max(charBox[0], qx0), ix1 = Math.min(charBox[2], qx1);
+            const iy0 = Math.max(charBox[1], qy0), iy1 = Math.min(charBox[3], qy1);
+            if (ix1 > ix0 && iy1 > iy0) {
+              const inQuad = (px, py) => {
+                let sign = 0;
+                for (let i = 0; i < 4; i++) {
+                  const ax = sx[i], ay = sy[i], bx = sx[(i + 1) % 4], by = sy[(i + 1) % 4];
+                  const cr = (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+                  if (Math.abs(cr) < 1e-6) continue;
+                  const sg = cr > 0 ? 1 : -1;
+                  if (sign === 0) sign = sg; else if (sg !== sign) return false;
+                }
+                return true;
+              };
+              const toLocal = (px, py) => {
+                const w2 = inv[2][0] * px + inv[2][1] * py + inv[2][2];
+                if (Math.abs(w2) < 1e-9) return null;
+                const u = (inv[0][0] * px + inv[0][1] * py + inv[0][2]) / w2;
+                const v = (inv[1][0] * px + inv[1][1] * py + inv[1][2]) / w2;
+                if (!isFinite(u) || !isFinite(v)) return null;
+                return [u * FW, v * FH];
+              };
+              let lx0 = Infinity, lx1 = -Infinity, ly0 = Infinity, ly1 = -Infinity, any = false;
+              const N = 10;
+              for (let iy = 0; iy <= N; iy++) for (let ix = 0; ix <= N; ix++) {
+                const px = ix0 + (ix1 - ix0) * ix / N, py = iy0 + (iy1 - iy0) * iy / N;
+                if (!inQuad(px, py)) continue;
+                const lp = toLocal(px, py); if (!lp) continue;
+                lx0 = Math.min(lx0, lp[0]); lx1 = Math.max(lx1, lp[0]);
+                ly0 = Math.min(ly0, lp[1]); ly1 = Math.max(ly1, lp[1]);
+                any = true;
+              }
+              if (any) {
+                lx0 = clamp(lx0 - 8, 0, FW); lx1 = clamp(lx1 + 8, 0, FW);
+                ly0 = clamp(ly0 - 8, 0, FH); ly1 = clamp(ly1 + 8, 0, FH);
+                if (lx1 > lx0 + 1 && ly1 > ly0 + 1) {
+                  clip = 'path(evenodd, "M0,0 H' + FW + ' V' + FH + ' H0 Z M' + lx0.toFixed(1) + ',' + ly0.toFixed(1) + ' H' + lx1.toFixed(1) + ' V' + ly1.toFixed(1) + ' H' + lx0.toFixed(1) + ' Z")';
+                }
+              }
+            }
+          }
+        }
+      } catch (e2) { clip = ''; }
+      if (tv._lastClip !== clip) { f.style.clipPath = clip; tv._lastClip = clip; }
+    } catch (e) {
+      if (tv.frame && tv._lastVisible !== 'none') { tv.frame.style.display = 'none'; tv._lastVisible = 'none'; }
+    }
+  }
+
+  function tvTogglePower(force) {
+    tv.on = force == null ? !tv.on : !!force;
+    if (tv.on) {
+      ensureTvAudio();
+      if (!tv.loadedUrl) tvLoad(tv.url || TV_URL);
+      else tvShowFrame(true);
+    } else {
+      tvHideFrame();
+      if (tv.audio && tv.audio.state === 'suspended') tv.audio.resume().catch(() => {});
+    }
+    if (tv.light) tv.light.intensity = tv.on ? 1.1 * tv.brightness : 0;
+    tvUpdatePanel();
+  }
+  function ensureTvAudio() {
+    try {
+      if (tv.audio) { if (tv.audio.state === 'suspended') tv.audio.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ac = new AC(), len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = last * 0.94 + w * 0.06; d[i] = last * 0.5; }
+      const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+      const g = ac.createGain(); g.gain.value = 0;
+      src.connect(lp).connect(g).connect(ac.destination); src.start();
+      tv.audio = ac; tv.gain = g;
+    } catch (e) {}
+  }
+  function updateTvAudio() {
+    if (!tv.gain || !tv.audio) return;
+    let d = 4;
+    try {
+      const av = AVget();
+      if (av && av.body && av.body.bones.spine_02) {
+        const p = new T.Vector3().setFromMatrixPosition(av.body.bones.spine_02.matrixWorld);
+        d = p.distanceTo(new T.Vector3(3.6, 1.4, -0.45));
+      }
+    } catch (e) {}
+    const fall = 1 / (1 + d * d * 0.35);
+    tv.gain.gain.setTargetAtTime(tv.on ? tv.volume * 0.09 * fall : 0, tv.audio.currentTime, 0.1);
+  }
+  function buildTv() {
+    const av = AVget();
+    if (!av || tv.screen) return;
+    if (!window.__V5Room || !window.__V5Room.root || !window.__V5Room.ready) return;
+
+    // 优先直接挂到官方客厅里真实的电视屏网格上，不再额外叠一块平面，避免画面和电视机错位。
+    const official = window.__V5Room.tvScreen;
+    if (official) {
+      tv.screen = official;
+      official.renderOrder = 5;
+      const mats = Array.isArray(official.material) ? official.material : [official.material];
+      mats.forEach((m) => { if (m) { m.depthTest = true; m.depthWrite = true; m.transparent = false; } });
+    } else {
+      const c = document.createElement('canvas'); c.width = 768; c.height = 432;
+      const x = c.getContext('2d'); x.fillStyle = '#050608'; x.fillRect(0, 0, 768, 432);
+      x.fillStyle = '#1b1f2a'; x.font = '20px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('• 关机', 384, 222);
+      const tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding; tex.generateMipmaps = false;
+      const plane = new T.Mesh(new T.PlaneGeometry(2.02, 1.17), new T.MeshBasicMaterial({ map: tex, toneMapped: false, depthTest: true, depthWrite: true }));
+      plane.position.set(4.09, 1.72, -0.45); plane.rotation.y = -Math.PI / 2; plane.renderOrder = 5;
+      window.__V5Room.root.add(plane);
+      tv.screen = plane; tv.screenTex = tex; tv.screenCtx = x; tv.screenCanvas = c;
+    }
+
+    const light = new T.PointLight(0x9fc4ff, 0, 6.5, 1.8); light.position.set(3.3, 1.65, -0.45);
+    window.__V5Room.root.add(light); tv.light = light;
+    tvEnsureFrame();
+    // floating touch window
+    if (!$('#v54-float')) {
+      const fl = document.createElement('div'); fl.id = 'v54-float';
+      fl.innerHTML = `<div class="fh"><b>触屏悬浮窗</b><input id="v54-float-url" value="${TV_URL}"><button id="v54-float-go">前往</button><button id="v54-float-close">✕</button></div><iframe id="v54-float-frame" src="${TV_URL}" allow="autoplay; fullscreen"></iframe><div class="ff">真实网页（可在窗口内触屏浏览）。部分站点可能拒绝嵌入。</div>`;
+      document.body.appendChild(fl);
+      $('#v54-float-close').onclick = () => fl.classList.remove('on');
+      $('#v54-float-go').onclick = () => { const u = $('#v54-float-url').value.trim(); if (u) $('#v54-float-frame').setAttribute('src', u); };
+    }
+    tvLoad(TV_URL);
+  }
+  function openFloat() {
+    const f = $('#v54-float'); if (!f) return;
+    f.classList.add('on');
+    const inp = $('#v54-float-url'), fr = $('#v54-float-frame');
+    const u = (inp && inp.value.trim()) || tv.url || TV_URL;
+    if (fr && fr.getAttribute('src') !== u) fr.setAttribute('src', u);
+  }
+  function tvUpdatePanel() { const any = $('#v54-tvstate'); if (!any) return; }
+  // 遥控器（面板内按钮）动作：网页内焦点高亮 + 方向导航 + OK 确认（电视屏本身不可点）
+  function tvDoc() {
+    try { const f = tv.frame; if (!f || !f.contentDocument) return null; return f.contentDocument; } catch (e) { return null; }
+  }
+  function tvNavList() {
+    const d = tvDoc(); if (!d) return [];
+    const sel = 'a[href], button, input, select, textarea, [role="button"], [onclick]';
+    const arr = Array.from(d.querySelectorAll(sel)).filter((el) => {
+      if (el.disabled) return false;
+      const cs = d.defaultView.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 4 && r.height > 4;
+    });
+    return arr;
+  }
+  function tvFocusEl(el) {
+    const d = tvDoc(); if (!d) return;
+    tv.focusEl = el || null;
+    try {
+      if (!tv._navStyle) {
+        const st = d.createElement('style'); st.id = 'v54-nav-style';
+        st.textContent = '.v54-nav-focus{outline:3px solid #ffd27e !important;outline-offset:2px !important;box-shadow:0 0 0 5px rgba(255,210,126,.28) !important;border-radius:4px;}';
+        (d.head || d.documentElement).appendChild(st); tv._navStyle = st;
+      }
+      Array.from(d.querySelectorAll('.v54-nav-focus')).forEach((e) => e.classList.remove('v54-nav-focus'));
+      if (el) {
+        el.classList.add('v54-nav-focus');
+        try { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      }
+    } catch (e) { console.warn('[v54] nav focus', e); }
+  }
+  function tvSetupFrameNav() {
+    const d = tvDoc(); if (!d) return;
+    tv._navStyle = null; tv.focusEl = null;
+    try {
+      if (tv._navInstalled) tv._navInstalled();
+      const onClick = (e) => {
+        const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        const href = a.getAttribute('href') || '';
+        if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+        let abs = href;
+        try { abs = new URL(href, tv.loadedUrl || tv.url).href; } catch (er) { return; }
+        if (!/^https?:/i.test(abs)) return;
+        e.preventDefault(); e.stopPropagation();
+        tvNavigate(abs);
+      };
+      d.addEventListener('click', onClick, true);
+      tv._navInstalled = () => { try { d.removeEventListener('click', onClick, true); } catch (er) {} };
+      const list = tvNavList();
+      if (list.length) {
+        // 跳过“跳到主要内容 / 跳到正文”之类的 skip-link，优先聚焦真正的导航链接
+        let pick = list.find((el) => {
+          if (el.tagName !== 'A') return false;
+          const raw = el.getAttribute('href') || '';
+          return raw && raw.charAt(0) !== '#' && !/^javascript:/i.test(raw) && /^https?:/i.test(el.href || '');
+        });
+        if (!pick) pick = list.find((el) => {
+          if (el.tagName !== 'A') return false;
+          const raw = el.getAttribute('href') || '';
+          const tx = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          return raw && raw.length > 1 && raw !== '#top' && raw.charAt(0) !== '#' || (raw && raw.charAt(0) === '#' && raw.length > 1 && raw !== '#top' && !/^(跳到|skip)/i.test(tx));
+        });
+        if (!pick) pick = list.find((el) => el.tagName === 'BUTTON' && (el.textContent || '').trim()) || list[0];
+        tvFocusEl(pick);
+      }
+    } catch (e) { console.warn('[v54] nav setup', e); }
+  }
+  function tvNavigate(url) {
+    if (!url) return;
+    tv.history.push(tv.loadedUrl || tv.url);
+    tvLoad(url);
+  }
+  function tvMoveFocus(dir) {
+    const list = tvNavList(); if (!list.length) return false;
+    const cur = tv.focusEl && list.indexOf(tv.focusEl) >= 0 ? tv.focusEl : null;
+    if (!cur) { tvFocusEl(list[0]); return true; }
+    const cr = cur.getBoundingClientRect();
+    const cx = (cr.left + cr.right) / 2, cy = (cr.top + cr.bottom) / 2;
+    let best = null, bestScore = Infinity;
+    const vw = (tv.frame && tv.frame.contentWindow) ? tv.frame.contentWindow.innerWidth : 1024;
+    const vh = (tv.frame && tv.frame.contentWindow) ? tv.frame.contentWindow.innerHeight : 576;
+    // 判断当前元素是否在可见区域，否则先滚动
+    if (dir === 'up' && cr.top < 0) { try { tv.frame.contentWindow.scrollBy(0, -Math.max(120, Math.abs(cr.top) + 80)); } catch (e) {} return true; }
+    if (dir === 'down' && cr.bottom > vh) { try { tv.frame.contentWindow.scrollBy(0, Math.max(120, cr.bottom - vh + 80)); } catch (e) {} return true; }
+    list.forEach((el) => {
+      if (el === cur) return;
+      const r = el.getBoundingClientRect();
+      const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+      const dx = x - cx, dy = y - cy;
+      let primary = 0, other = 0;
+      if (dir === 'down') { if (dy < 4) return; primary = dy; other = Math.abs(dx); }
+      else if (dir === 'up') { if (dy > -4) return; primary = -dy; other = Math.abs(dx); }
+      else if (dir === 'right') { if (dx < 4) return; primary = dx; other = Math.abs(dy); }
+      else if (dir === 'left') { if (dx > -4) return; primary = -dx; other = Math.abs(dy); }
+      const score = primary + other * 2.2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    });
+    if (best) { tvFocusEl(best); return true; }
+    // 没有同方向元素就整页滚动
+    const w = tv.frame && tv.frame.contentWindow;
+    if (w) { if (dir === 'down') w.scrollBy({ top: 220, behavior: 'smooth' }); else if (dir === 'up') w.scrollBy({ top: -220, behavior: 'smooth' }); else if (dir === 'right') w.scrollBy({ left: 200, behavior: 'smooth' }); else if (dir === 'left') w.scrollBy({ left: -200, behavior: 'smooth' }); }
+    return true;
+  }
+  function tvRemote(kind) {
+    if (kind === 'power') return tvTogglePower();
+    if (kind === 'menu') return openFloat();
+    if (kind === 'reload') { if (tv.loadedUrl) tvLoad(tv.loadedUrl); else tvLoad(TV_URL); return; }
+    if (kind === 'home') { tv.history.push(tv.loadedUrl || tv.url); tvLoad(TV_URL); return; }
+    if (kind === 'back') {
+      if (tv.history.length) { tvLoad(tv.history.pop()); return; }
+      const w = tv.frame && tv.frame.contentWindow; try { if (w) w.history.back(); } catch (e) {}
+      return;
+    }
+    if (!tv.on) { toast('先打开电视'); return; }
+    if (kind === 'up' || kind === 'down' || kind === 'left' || kind === 'right') { tvMoveFocus(kind); return; }
+    if (kind === 'ok') {
+      const el = tv.focusEl;
+      if (el && el.isConnected) { try { el.click(); } catch (e) {} }
+      else { const d = tvDoc(); if (d) { const c = d.elementFromPoint((d.documentElement.clientWidth || 1024) / 2, 240); if (c) c.click(); } }
+      return;
+    }
+    const w = tv.frame && tv.frame.contentWindow; if (!w) return;
+    try {
+      if (kind === 'prev') w.scrollBy({ top: -520, behavior: 'smooth' });
+      else if (kind === 'next') w.scrollBy({ top: 520, behavior: 'smooth' });
+    } catch (e) {}
+  }
+
+  /* ===================== 房间灯 / 门 / 坐下 ===================== */
+  const ROOM_LIGHTS = ['hemi', 'key', 'fill', 'rim', 'warm'];
+  let lightsOff = false, lightSave = null, doorGroup = null, doorOpen = false;
+  function toggleRoomLight() {
+    const av = AVget(); if (!av || !av.lights) return;
+    if (!lightSave) { lightSave = {}; ROOM_LIGHTS.forEach((k) => { if (av.lights[k]) lightSave[k] = av.lights[k].intensity; }); }
+    lightsOff = !lightsOff;
+    ROOM_LIGHTS.forEach((k) => { const l = av.lights[k]; if (l) l.intensity = lightsOff ? Math.max(0.012, (lightSave[k] || 0.5) * 0.05) : (lightSave[k] || l.intensity); });
+    try { av.scene.environmentIntensity = lightsOff ? 0.05 : undefined; } catch (e) {}
+    if (tv.light) tv.light.intensity = tv.on ? (lightsOff ? 1.9 : 1.1) * tv.brightness * (lightsOff ? 1 : 0.55) : 0;
+    toast(lightsOff ? '关灯了…打开电视会有光' : '开灯');
+    refresh();
+  }
+  function toggleDoor() {
+    if (!doorGroup) {
+      const room = window.__V5Room && window.__V5Room.root; if (!room) return;
+      doorGroup = new T.Group();
+      const mat = new T.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.72, metalness: 0.05 });
+      const panel = new T.Mesh(new T.BoxGeometry(0.04, 2.05, 0.92), mat); panel.position.set(0.02, 1.025, -0.46); panel.castShadow = true; panel.receiveShadow = true;
+      doorGroup.add(panel);
+      const h = new T.Mesh(new T.SphereGeometry(0.035, 12, 8), new T.MeshStandardMaterial({ color: 0xc9a25a, metalness: 0.8, roughness: 0.3 }));
+      h.position.set(0.06, 1.02, -0.78); doorGroup.add(h);
+      doorGroup.position.set(-4.17, 0, 1.35); room.add(doorGroup); doorOpen = false;
+    }
+    doorOpen = !doorOpen; doorGroup.rotation.y = doorOpen ? -1.15 : 0;
+    toast(doorOpen ? '门开了' : '门关了');
+  }
+
+  /* ===================== 商店 ===================== */
+  const STORE_CATS = ['推荐', '人物', '服装配饰', '道具物品', '植物花草', '家具', '载具', '动物', '贴图材质', '场景建筑', '生成工具'];
+  const STORE_ITEMS = [
+    { id: 'hunyuan3d', name: '腾讯混元 3D 2.0（图/文生 3D）', cat: '生成工具', cn: true, note: '国产开源 3D 生成大模型，单图生成带纹理网格', url: 'https://github.com/Tencent-Hunyuan/Hunyuan3D-2', tag: '腾讯 · 中文', kind: 'link' },
+    { id: 'trellis', name: '微软 TRELLIS（图像生成 3D）', cat: '生成工具', cn: true, note: '微软开源，图生 3D 资产，带贴图/法线', url: 'https://github.com/microsoft/TRELLIS', tag: '微软 · 中文社区', kind: 'link' },
+    { id: 'triposr', name: 'TripoSR（单图秒生成 3D）', cat: '生成工具', cn: true, note: 'Stability AI 开源，单张图片出 3D 网格', url: 'https://github.com/VAST-AI-Research/TripoSR', tag: '开源 · 热门', kind: 'link' },
+    { id: 'modelscope3d', name: '魔搭 ModelScope 3D 模型库', cat: '推荐', cn: true, note: '国内镜像社区，中文模型/数据集，可直连下载', url: 'https://modelscope.cn/models?name=3D', tag: '国内源', kind: 'link' },
+    { id: 'hfmirror', name: 'Hugging Face 国内镜像 hf-mirror', cat: '推荐', cn: true, note: 'Hugging Face 的国内镜像入口', url: 'https://hf-mirror.com/', tag: '国内镜像', kind: 'link' },
+    { id: 'ghproxy', name: 'GitHub 加速镜像（ghproxy）', cat: '推荐', cn: true, note: 'GitHub raw/release 下载加速前缀', url: 'https://ghproxy.com/', tag: '国内镜像', kind: 'link' },
+    { id: 'aigei', name: '爱给网 3D 模型（中文）', cat: '道具物品', cn: true, note: '中文 3D 模型/贴图/音效站点', url: 'https://www.aigei.com/3d/', tag: '中文站', kind: 'link' },
+    { id: 'cgmodel', name: 'CG模型网（中文）', cat: '人物', cn: true, note: '中文 CG 人物/道具模型站', url: 'https://www.cgmodel.com/', tag: '中文站', kind: 'link' },
+    { id: 'hunyuan-hf', name: '混元 3D 权重（Hugging Face）', cat: '生成工具', cn: true, note: 'tencent/Hunyuan3D-2 模型权重与示例', url: 'https://huggingface.co/tencent/Hunyuan3D-2', tag: 'HF · 中文', kind: 'link' },
+    { id: 'fox', name: 'Fox（带动画狐狸）', cat: '动物', note: 'Khronos 官方 glTF 样例 · CC0/开源', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Fox/glTF-Binary/Fox.glb', tag: '直连下载 · GLB', kind: 'model' },
+    { id: 'cesiumman', name: 'CesiumMan（带骨骼人物）', cat: '人物', note: 'Khronos glTF 样例，带骨骼与行走动画', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/glTF-Binary/CesiumMan.glb', tag: '直连下载 · GLB', kind: 'model' },
+    { id: 'helmet', name: 'DamagedHelmet（PBR 头盔）', cat: '道具物品', note: 'Khronos PBR 样例头盔，测试材质质感', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb', tag: '直连下载 · GLB', kind: 'model' },
+    { id: 'duck', name: 'Duck（小黄鸭）', cat: '道具物品', note: 'Khronos 样例，小道具', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Duck/glTF-Binary/Duck.glb', tag: '直连下载 · GLB', kind: 'model' },
+    { id: 'avocado', name: 'Avocado（牛油果）', cat: '道具物品', note: 'Khronos 样例，小道具', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Avocado/glTF-Binary/Avocado.glb', tag: '直连下载 · GLB', kind: 'model' },
+    { id: 'waterbottle', name: 'WaterBottle（水瓶）', cat: '道具物品', note: 'Khronos 样例', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb', tag: '直连下载 · GLB', kind: 'model' },
+    { id: 'lantern', name: 'Lantern（提灯）', cat: '道具物品', note: 'Khronos 样例，带发光材质', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb', tag: '直连下载 · GLB', kind: 'model' },
+    { id: 'toycar', name: 'ToyCar（玩具车）', cat: '载具', note: 'Khronos 样例', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ToyCar/glTF-Binary/ToyCar.glb', tag: '直连下载 · GLB', kind: 'model' },
+    { id: 'polyhaven', name: 'Poly Haven（CC0 模型/HDRI/贴图）', cat: '场景建筑', note: '全球最大 CC0 资源站，家具/植物/材质/HDRI', url: 'https://polyhaven.com/', tag: 'CC0 · 外链', kind: 'link' },
+    { id: 'ambientcg', name: 'ambientCG（CC0 PBR 材质）', cat: '贴图材质', note: '免费 PBR 贴图/材质，可商用', url: 'https://ambientcg.com/', tag: 'CC0 · 外链', kind: 'link' },
+    { id: 'kenney', name: 'Kenney（CC0 游戏资产）', cat: '道具物品', note: '低多边形道具/角色/载具/环境包', url: 'https://kenney.nl/assets', tag: 'CC0 · 外链', kind: 'link' },
+    { id: 'quaternius', name: 'Quaternius（CC0 角色/动物/载具）', cat: '人物', note: '科幻/奇幻角色与动物、载具、植物包', url: 'https://quaternius.com/', tag: 'CC0 · 外链', kind: 'link' },
+    { id: 'sketchfab', name: 'Sketchfab（3D 模型社区）', cat: '推荐', note: '海量用户模型，可筛 downloadable', url: 'https://sketchfab.com/3d-models?features=downloadable', tag: '国际社区', kind: 'link' },
+    { id: 'opengameart', name: 'OpenGameArt（开源游戏素材）', cat: '道具物品', note: '开源 CC 素材，2D/3D 都有', url: 'https://opengameart.org/', tag: '开源', kind: 'link' },
+    { id: 'threeuv', name: 'UV 网格贴图', cat: '贴图材质', note: 'three.js 示例贴图，可直连下载', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/uv_grid_opengl.jpg', tag: '直连下载 · 贴图', kind: 'texture' },
+    { id: 'grasslight', name: '草地贴图（grasslight）', cat: '植物花草', note: 'three.js 示例草地贴图', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/terrain/grasslight-big.jpg', tag: '直连下载 · 贴图', kind: 'texture' },
+    { id: 'hardwood', name: '木地板贴图（hardwood）', cat: '贴图材质', note: 'three.js 示例木地板', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/hardwood2_diffuse.jpg', tag: '直连下载 · 贴图', kind: 'texture' },
+    { id: 'khronos', name: 'Khronos glTF-Sample-Assets（官方样例库）', cat: '推荐', note: '200+ glTF/GLB 官方样例模型（CC0 为主）', url: 'https://github.com/KhronosGroup/glTF-Sample-Assets', tag: 'GitHub · 开源', kind: 'link' },
+    { id: 'mixamo', name: 'Mixamo（角色与动作，需登录）', cat: '人物', note: 'Adobe 角色/动作库，外链需登录', url: 'https://www.mixamo.com/', tag: '外链', kind: 'link' }
+  ];
+  const storeLib = window.__storeLib = window.__storeLib || { models: {}, textures: {} };
+  const storeState = { cat: '推荐', results: null, searching: false, msg: '' };
+  function storeCard(it) {
+    const dl = it.kind === 'model' || it.kind === 'texture';
+    const tags = (it.tag || '').split(' · ').map((t) => t ? '<span class="tag">' + t + '</span>' : '').join('');
+    return `<div class="v54-card"><b>${it.name}</b><div>${tags}</div><em>${it.note || ''}</em>
+      <div class="btns">${dl ? `<button data-store-dl="${it.id}">下载入库</button>` : ''}<button data-store-open="${it.id}">打开来源</button></div></div>`;
+  }
+  function storeHtml() {
+    const cats = STORE_CATS.map((c) => `<button class="chip ${c === storeState.cat ? 'on active' : ''}" data-store-cat="${c}">${c}${c === '推荐' ? ' · 中文优先' : ''}</button>`).join('');
+    let note, cards;
+    if (storeState.results) {
+      note = storeState.searching ? '正在搜索 Hugging Face / GitHub…' : ('网络搜索结果：' + storeState.results.length + ' 条（' + (storeState.msg || '') + '）');
+      cards = storeState.results.map((it) => `<div class="v54-card"><b>${it.name}</b><div>${(it.tags || []).map((t) => '<span class="tag">' + t + '</span>').join('')}</div><em>${it.note || ''}</em><div class="btns">${it.url && /\.(glb|gltf)(\?|$)/i.test(it.url) ? `<button data-store-url-dl="${it.url}">直连下载</button>` : ''}<button data-store-url-open="${it.url}">打开来源</button></div></div>`).join('');
+    } else {
+      const list = STORE_ITEMS.filter((it) => storeState.cat === '推荐' ? true : it.cat === storeState.cat);
+      note = '中文热门资源优先展示。直连资源点「下载入库」；外链资源点「打开来源」。手动搜索同时查询 Hugging Face 与 GitHub。';
+      cards = list.map(storeCard).join('');
+    }
+    return `<div class="sec"><div class="sec-title">资源商店 <span>联网下载 · 模型 / 衣服 / 道具 / 贴图 / 材质</span></div>
+      <div class="chips">${cats}</div>
+      <div class="look-actions" style="margin:8px 0"><input id="v54-store-q" class="inp" placeholder="搜索关键词（猫 / 椅子 / pbr / 3d 模型）" style="flex:1;min-width:0"><button class="btn" data-store-search="1">搜索网络</button><button class="btn" data-store-clear="1">返回精选</button></div>
+      <p class="hint">${note}</p>
+      <div class="v54-cards" style="margin-top:8px">${cards}</div></div>`;
+  }
+  async function doStoreSearch() {
+    const q = ($('#v54-store-q') && $('#v54-store-q').value || '').trim(); if (!q) return;
+    storeState.searching = true; storeState.results = []; storeState.msg = ''; refresh();
+    const out = [];
+    try {
+      const r = await fetch('https://huggingface.co/api/models?search=' + encodeURIComponent(q) + '&limit=12');
+      if (r.ok) (await r.json()).forEach((m) => out.push({ name: (m.id || m.modelId || '').slice(0, 48), tags: ['Hugging Face', '模型/数据集'], note: (m.pipeline_tag || '') + ' · ♥' + (m.likes || 0), url: 'https://huggingface.co/' + (m.id || m.modelId || '') }));
+      else storeState.msg += ' HF HTTP' + r.status;
+    } catch (e) { storeState.msg += ' HF 连接失败;'; }
+    try {
+      const r = await fetch('https://api.github.com/search/repositories?q=' + encodeURIComponent(q + ' 3d model') + '&per_page=10&sort=stars');
+      if (r.ok) (await r.json()).items.forEach((m) => out.push({ name: m.full_name, tags: ['GitHub', '★' + m.stargazers_count], note: (m.description || '').slice(0, 80), url: m.html_url }));
+      else storeState.msg += ' GitHub HTTP' + r.status;
+    } catch (e) { storeState.msg += ' GitHub 连接失败;'; }
+    STORE_ITEMS.filter((it) => (it.name + ' ' + (it.note || '')).toLowerCase().includes(q.toLowerCase())).slice(0, 6).forEach((it) => out.unshift({ name: it.name + '（精选）', tags: ['精选'], note: it.note, url: it.url }));
+    storeState.results = out; storeState.searching = false; refresh();
+  }
+  function storeDownload(it) {
+    if (it.kind === 'model') return downloadByUrl(it.url, it.name);
+    if (it.kind === 'texture') return downloadTexture(it.url, it.name);
+  }
+  function downloadByUrl(url, name) {
+    toast('开始下载：' + name + ' …');
+    fetch(url, { mode: 'cors' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then((blob) => {
+      const objUrl = URL.createObjectURL(blob);
+      new T.GLTFLoader().load(objUrl, (gltf) => {
+        try {
+          const av = AVget(); if (!av) throw new Error('模型未就绪');
+          const id = 'store_' + Date.now().toString(36);
+          const scene = gltf.scene || gltf.scenes[0];
+          scene.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; } });
+          const bb = new T.Box3().setFromObject(scene), sz = bb.getSize(new T.Vector3());
+          const h = Math.max(sz.x, sz.y, sz.z) || 1;
+          if (h > 2.5 || h < 0.05) scene.scale.multiplyScalar(0.5 / h);
+          CAT.CLOTHES[id] = { name: name || '下载模型', file: null, slot: 'accessory' };
+          av.__imported = av.__imported || {};
+          const part = { scene, bones: {}, base: {}, kind: 'cloth', extra: true };
+          av.__imported['cloth_' + id] = part; av.parts['cloth_' + id] = part;
+          av.modelRoot.add(scene);
+          storeLib.models[id] = { id, name, url, scene };
+          toast('已下载并入库：' + name);
+          if (window.__enhance && window.__enhance.enterEditor) window.__enhance.enterEditor(av, id);
+          try { window.__ling.openPanel('outfit'); window.__ling.rerender(); } catch (e) {}
+        } catch (e) { toast('入库失败：' + (e && e.message ? e.message : e)); }
+        URL.revokeObjectURL(objUrl);
+      }, undefined, (err) => { URL.revokeObjectURL(objUrl); toast('下载到文件但解析失败：' + (err && err.message ? err.message : err)); });
+    }).catch((e) => toast('直连下载失败（CORS / 网络限制），请点「打开来源」手动下载：' + (e && e.message ? e.message : e)));
+  }
+  function downloadTexture(url, name) {
+    fetch(url, { mode: 'cors' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then((blob) => {
+      const u = URL.createObjectURL(blob), img = new Image();
+      img.onload = () => {
+        const tex = new T.Texture(img); tex.encoding = T.sRGBEncoding; tex.wrapS = tex.wrapT = T.RepeatWrapping;
+        const id = 'tex_' + Date.now().toString(36);
+        storeLib.textures[id] = { id, name, url, tex };
+        toast('贴图已下载入库：' + name + '（可在场景编辑里设为地板贴图）'); refresh();
+      };
+      img.onerror = () => toast('贴图解析失败'); img.src = u;
+    }).catch((e) => toast('贴图直连失败（CORS/网络），请打开来源手动下载'));
+  }
+
+  /* ===================== 自定义场景 / 场景编辑 ===================== */
+  function getCustomState() {
+    const st = STget(); if (!st) return null;
+    if (!st.sceneEdit) st.sceneEdit = { w: 8, d: 7, h: 3.0, win: true, door: true, floorTex: '', wallColor: '#b9b3a6', objects: [] };
+    customState = st.sceneEdit; return customState;
+  }
+  const FURN = {
+    sofa: { name: '沙发', box: [1.8, 0.7, 0.8], color: 0x6b7079 }, table: { name: '桌子', box: [1.2, 0.72, 0.7], color: 0x8a5a36 },
+    chair: { name: '椅子', box: [0.55, 0.9, 0.55], color: 0x7b5a3b }, lamp: { name: '落地灯', box: [0.25, 1.65, 0.25], color: 0xd9c39c },
+    plant: { name: '盆栽', box: [0.4, 0.9, 0.4], color: 0x3e7d3a }, tv: { name: '电视', box: [1.6, 1.0, 0.12], color: 0x111318 },
+    bed: { name: '床', box: [1.5, 0.55, 2.0], color: 0x8a8f9a }, shelf: { name: '书架', box: [0.9, 1.8, 0.35], color: 0x6a4a2e }
+  };
+  function buildCustomScene(av) {
+    if (!getCustomState()) return;
+    if (!customRoot) { customRoot = new T.Group(); customRoot.name = 'v54_custom_room'; av.scene.add(customRoot); }
+    while (customRoot.children.length) customRoot.remove(customRoot.children[0]);
+    const S = customState;
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    x.fillStyle = '#dfe3e8'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#b9c0ca'; x.lineWidth = 2;
+    for (let i = 0; i <= 256; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); }
+    const gridTex = new T.CanvasTexture(c); gridTex.wrapS = gridTex.wrapT = T.RepeatWrapping; gridTex.repeat.set(Math.max(1, S.w / 2), Math.max(1, S.d / 2)); gridTex.encoding = T.sRGBEncoding;
+    let floorMat = new T.MeshStandardMaterial({ map: gridTex, roughness: 0.86, metalness: 0 });
+    if (S.floorTex && storeLib.textures[S.floorTex]) floorMat = new T.MeshStandardMaterial({ map: storeLib.textures[S.floorTex].tex, roughness: 0.82 });
+    const floor = new T.Mesh(new T.BoxGeometry(S.w, 0.06, S.d), floorMat); floor.position.y = -0.03; floor.receiveShadow = true; customRoot.add(floor);
+    const wallMat = new T.MeshStandardMaterial({ color: new T.Color(S.wallColor || '#b9b3a6'), roughness: 0.95 });
+    const th = 0.12, h = S.h;
+    [[-S.w / 2, h / 2, 0, th, h, S.d + th], [S.w / 2, h / 2, 0, th, h, S.d + th], [0, h / 2, -S.d / 2, S.w, h, th], [0, h / 2, S.d / 2, S.w, h, th]].forEach(([px, py, pz, ww, hh, dd]) => {
+      const m = new T.Mesh(new T.BoxGeometry(ww, hh, dd), wallMat); m.position.set(px, py, pz); m.receiveShadow = true; customRoot.add(m);
+    });
+    if (S.win) {
+      const wm = new T.Mesh(new T.PlaneGeometry(1.6, 1.2), new T.MeshBasicMaterial({ color: 0xa8d8ff }));
+      wm.position.set(-S.w / 2 + 2.0, 1.7, -S.d / 2 + 0.07); customRoot.add(wm);
+      const fr = new T.Mesh(new T.BoxGeometry(1.72, 0.06, 0.05), new T.MeshStandardMaterial({ color: 0xf0f0f0 })); fr.position.copy(wm.position); fr.position.z += 0.01; customRoot.add(fr);
+    }
+    if (S.door) {
+      const dm = new T.Mesh(new T.BoxGeometry(0.95, 2.1, 0.06), new T.MeshStandardMaterial({ color: 0x4b3625, roughness: 0.7 }));
+      dm.position.set(S.w / 2 - 0.09, 1.05, S.d / 2 - 1.2); customRoot.add(dm);
+    }
+    S.objects.forEach((o, idx) => {
+      let obj = null;
+      if (o.type === 'model' && storeLib.models[o.id] && storeLib.models[o.id].scene) obj = storeLib.models[o.id].scene.clone(true);
+      else if (FURN[o.type]) {
+        const f = FURN[o.type];
+        obj = new T.Mesh(new T.BoxGeometry(f.box[0], f.box[1], f.box[2]), new T.MeshStandardMaterial({ color: f.color || 0x888888, roughness: 0.75 }));
+        obj.position.y = f.box[1] / 2;
+      }
+      if (!obj) return;
+      obj.position.x += num(o.x, 0); obj.position.y += num(o.y, 0); obj.position.z += num(o.z, 0);
+      obj.rotation.y += num(o.ry, 0) * Math.PI / 180; obj.scale.multiplyScalar(num(o.s, 1) || 1);
+      obj.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      customRoot.add(obj);
+      if (levelMode && idx === selObj) { try { const b = new T.BoxHelper(obj, 0xffd27e); customRoot.add(b); } catch (e) {} }
+    });
+  }
+  function levelHtml() {
+    const S = getCustomState(); if (!S) return '';
+    const sl = (label, key, mn, mx, st, val) => `<div class="slider"><span class="sl-label">${label}</span><b class="sl-val">${Number(val).toFixed(2)}</b><input type="range" data-lv="${key}" min="${mn}" max="${mx}" step="${st}" value="${val}"><button class="sl-rst" data-lvr="${key}">↺</button></div>`;
+    let h = `<div class="sec"><div class="sec-title">房间尺寸 <span>自定义场景 · 创造模式</span></div>${sl('宽度（米）', 'w', 3, 16, 0.1, S.w)}${sl('深度（米）', 'd', 3, 16, 0.1, S.d)}${sl('墙高（米）', 'h', 2, 5, 0.05, S.h)}
+      <div class="row"><label>墙面颜色</label><div class="grow"><input type="color" data-lvc="wallColor" value="${S.wallColor || '#b9b3a6'}"></div></div>
+      <div class="row"><label>地板贴图</label><div class="grow"><select data-lvsel="floorTex" class="inp"><option value="">网格地板</option>${Object.keys(storeLib.textures).map((k) => `<option value="${k}" ${S.floorTex === k ? 'selected' : ''}>${storeLib.textures[k].name}</option>`).join('')}</select></div></div>
+      <div class="v54-btnrow"><button data-lvt="win">${S.win ? '✓ 窗' : '窗'}</button><button data-lvt="door">${S.door ? '✓ 门' : '门'}</button></div></div>`;
+    h += `<div class="sec"><div class="sec-title">添加组件 <span>内置家具 / 商店已下载模型</span></div><div class="v54-objs">${Object.keys(FURN).map((k) => `<button data-lvadd="furn:${k}">+ ${FURN[k].name}</button>`).join('')}${Object.keys(storeLib.models).map((k) => `<button data-lvadd="model:${k}">+ ${storeLib.models[k].name}</button>`).join('')}</div>${Object.keys(storeLib.models).length ? '' : '<p class="hint">（商店「下载入库」的模型会出现在这里）</p>'}</div>`;
+    h += `<div class="sec"><div class="sec-title">场景物件（${S.objects.length}）<span>选中后调整</span></div><div class="v54-objs">${S.objects.map((o, i) => `<button class="${i === selObj ? 'on active' : ''}" data-lvselobj="${i}">${o.type === 'model' ? (storeLib.models[o.id] ? storeLib.models[o.id].name : '模型') : (FURN[o.type] ? FURN[o.type].name : o.type)} ${i + 1}</button>`).join('') || '<span class="hint">还没有物件</span>'}</div>`;
+    if (selObj >= 0 && S.objects[selObj]) {
+      const o = S.objects[selObj];
+      const os = (label, key, mn, mx, st, val, isInt) => `<div class="slider"><span class="sl-label">${label}</span><b class="sl-val">${isInt ? Number(val).toFixed(0) : Number(val).toFixed(2)}</b><input type="range" data-lo="${key}" min="${mn}" max="${mx}" step="${st}" value="${val}"></div>`;
+      h += os('左右 X', 'x', -8, 8, 0.05, num(o.x, 0)) + os('前后 Z', 'z', -8, 8, 0.05, num(o.z, 0)) + os('上下 Y', 'y', 0, 3, 0.05, num(o.y, 0)) + os('旋转 Y°', 'ry', -180, 180, 1, num(o.ry, 0), 1) + os('缩放', 's', 0.2, 3, 0.05, num(o.s, 1));
+      h += `<div class="v54-btnrow"><button data-lvdel="${selObj}">删除这个物件</button></div>`;
+    }
+    h += `</div><p class="hint">这里是独立的「自定义场景」（蓝天白网格创造模式），不改官方客厅。切到场景页选「自定义场景」可查看；下载的模型/贴图来自商店。</p>`;
+    return h;
+  }
+  function renderTvPanel() {
+    const st = tv.on ? '开机' : '关机';
+    return `<div class="sec"><div class="sec-title">3D 电视 <span>真实网页 iframe 透视投影到电视屏 · 触屏可交互</span></div>
+      <div class="v54-tvstate">状态：${st} · ${tv.title || '未加载'} · ${tv.loading ? '加载中…' : (tv.loadedUrl || tv.url)}${tv.err ? '<br>' + tv.err : ''}</div>
+      <div class="v54-btnrow"><button class="primary" data-tv="power">${tv.on ? '关机' : '开机'}</button><button data-tv="menu">触屏悬浮窗</button><button data-tv="reload">重新加载</button><button data-tv="home">首页</button><button data-tv="back">返回</button></div>
+      <div class="slider"><span class="sl-label">屏幕亮度</span><b class="sl-val">${Math.round(tv.brightness * 100)}%</b><input type="range" data-tvset="brightness" min="0.1" max="1" step="0.01" value="${tv.brightness}"></div>
+      <div class="slider"><span class="sl-label">音量</span><b class="sl-val">${Math.round(tv.volume * 100)}%</b><input type="range" data-tvset="volume" min="0" max="1" step="0.01" value="${tv.volume}"></div></div>
+      <div class="sec"><div class="sec-title">遥控器 <span>方向键选中高亮 · OK 确认 · 触屏只用悬浮窗</span></div>
+      <div class="v54-dpad"><span></span><button data-tv="up">▲</button><span></span><button data-tv="left">◀</button><button class="primary" data-tv="ok">OK</button><button data-tv="right">▶</button><span></span><button data-tv="down">▼</button><span></span></div>
+      <div class="v54-btnrow"><button data-tv="prev">上页</button><button data-tv="next">下页</button><button data-tv="reload">刷新</button><button data-tv="back">上一页</button><button data-tv="home">首页</button><button data-tv="menu">菜单 · 触屏窗</button></div>
+      <p class="hint">电视屏幕里是真实运行的网页（同源 srcdoc 渲染），但屏幕本身不可触屏：用遥控方向键在链接/按钮间移动高亮（金色描边），OK 确认；没有可选项时方向键上下滚动页面。需要触屏操作请点「菜单 · 触屏窗」打开悬浮窗（只有悬浮窗支持触屏）。人物从电视前走过会正常遮住屏幕。亮度同时影响电视灯光。</p></div>`;
+  }
+  function renderInteractPanel() {
+    return `<div class="sec"><div class="sec-title">场景互动 <span>客厅 / 自定义场景</span></div>
+      <div class="look-actions">
+        <button class="btn" data-sc="tv">${tv.on ? '关电视' : '开电视'}</button>
+        <button class="btn" data-sc="remote">打开电视面板</button>
+        <button class="btn" data-sc="light">${lightsOff ? '开灯' : '关灯'}</button>
+        <button class="btn" data-sc="door">${doorOpen ? '关门' : '开门'}</button>
+        <button class="btn" data-sc="sit">坐下（沙发）</button>
+      </div>
+      <p class="hint">灯关掉后打开电视，屏幕光会照亮房间；电视亮度、音量在「电视」面板调。门是给官方客厅新加的一扇门，点击会旋转开关。</p></div>`;
+  }
+
+  /* ===================== 面板/全局事件委托 ===================== */
+  document.addEventListener('click', function (e) {
+    const t = e.target && e.target.closest ? e.target.closest('[data-tv],[data-tvset],[data-sc],[data-store-cat],[data-store-dl],[data-store-open],[data-store-search],[data-store-clear],[data-store-url-dl],[data-store-url-open],[data-lvt],[data-lvadd],[data-lvselobj],[data-lvdel],[data-lvr]') : null;
+    if (!t) return;
+    const d = t.dataset;
+    try {
+      if (d.tv) {
+        const k = d.tv;
+        if (k === 'power') tvTogglePower();
+        else if (k === 'menu') openFloat();
+        else tvRemote(k === 'reload' ? 'reload' : k);
+        refresh(); return;
+      }
+      if (d.sc) {
+        const k = d.sc;
+        if (k === 'tv') { tvTogglePower(); }
+        else if (k === 'remote') { try { window.__ling.openPanel('tv'); } catch (e) {} }
+        else if (k === 'light') toggleRoomLight();
+        else if (k === 'door') toggleDoor();
+        else if (k === 'sit') { const av = AVget(); if (av) { av.playAction('sit'); toast('坐在沙发上'); } }
+        refresh(); return;
+      }
+      if (d.storeCat) { storeState.cat = d.storeCat; storeState.results = null; refresh(); return; }
+      if (d.storeDl) { const it = STORE_ITEMS.find((x) => x.id === d.storeDl); if (it) storeDownload(it); return; }
+      if (d.storeOpen) { const it = STORE_ITEMS.find((x) => x.id === d.storeOpen); if (it) window.open(it.url, '_blank', 'noopener'); return; }
+      if (d.storeSearch) { doStoreSearch(); return; }
+      if (d.storeClear) { storeState.results = null; refresh(); return; }
+      if (d.storeUrlDl) { downloadByUrl(d.storeUrlDl, '网络资源'); return; }
+      if (d.storeUrlOpen) { window.open(d.storeUrlOpen, '_blank', 'noopener'); return; }
+      const S = getCustomState(); const av = AVget(); if (!S) return;
+      if (d.lvt) { const k = d.lvt; S[k] = !S[k]; try { window.__ling.save(); } catch (e) {} refresh(); buildCustomScene(av); return; }
+      if (d.lvadd) { const [t2, id] = d.lvadd.split(':'); S.objects.push(t2 === 'model' ? { type: 'model', id, x: 0, y: 0, z: 0, ry: 0, s: 1 } : { type: id, x: 0, y: 0, z: 0, ry: 0, s: 1 }); selObj = S.objects.length - 1; try { window.__ling.save(); } catch (e) {} refresh(); buildCustomScene(av); return; }
+      if (d.lvselobj !== undefined) { selObj = +d.lvselobj; refresh(); buildCustomScene(av); return; }
+      if (d.lvdel !== undefined) { S.objects.splice(+d.lvdel, 1); selObj = -1; try { window.__ling.save(); } catch (e) {} refresh(); buildCustomScene(av); return; }
+      if (d.lvr) { S[d.lvr] = d.lvr === 'h' ? 3 : 8; try { window.__ling.save(); } catch (e) {} refresh(); buildCustomScene(av); return; }
+    } catch (err) { console.warn('[v54] click', err); }
+  });
+  document.addEventListener('input', function (e) {
+    const t = e.target; if (!t || !t.dataset) return;
+    const d = t.dataset;
+    try {
+      if (d.tvset) {
+        const key = d.tvset, v = parseFloat(t.value);
+        if (key === 'brightness') { tv.brightness = clamp(v, 0.1, 1); if (tv.light) tv.light.intensity = tv.on ? (lightsOff ? 1.9 : 1.1) * tv.brightness * (lightsOff ? 1 : 0.55) : 0; tvProjectFrame(); }
+        if (key === 'volume') tv.volume = clamp(v, 0, 1);
+        const sv = t.closest('.slider') && t.closest('.slider').querySelector('.sl-val'); if (sv) sv.textContent = Math.round((key === 'brightness' ? tv.brightness : tv.volume) * 100) + '%';
+        return;
+      }
+      if (d.lv) { const S = getCustomState(); if (S) { S[d.lv] = parseFloat(t.value); try { window.__ling.save(); } catch (e) {} buildCustomScene(AVget()); } return; }
+      if (d.lo) { const S = getCustomState(); if (S && S.objects[selObj]) { S.objects[selObj][d.lo] = parseFloat(t.value); try { window.__ling.save(); } catch (e) {} buildCustomScene(AVget()); } return; }
+      if (d.lvc) { const S = getCustomState(); if (S) { S[d.lvc] = t.value; try { window.__ling.save(); } catch (e) {} buildCustomScene(AVget()); } return; }
+    } catch (err) {}
+  });
+  document.addEventListener('change', function (e) {
+    const t = e.target; if (!t || !t.dataset) return;
+    if (t.dataset.lvsel) { const S = getCustomState(); if (S) { S[t.dataset.lvsel] = t.value; try { window.__ling.save(); } catch (e) {} buildCustomScene(AVget()); } }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'v54-store-q' && e.key === 'Enter') doStoreSearch();
+  });
+
+  /* ===================== 钩子 / 初始化 ===================== */
+  function hookSetScene() {
+    const P = window.Avatar && window.Avatar.prototype; if (!P || P.__v54Hook) return; P.__v54Hook = true;
+    const orig = P.setScene;
+    P.setScene = function (id) {
+      const r = orig.apply(this, arguments);
+      try {
+        if (id === 'custom') {
+          if (window.__V5Room && window.__V5Room.ready) window.__V5Room.deactivate();
+          tvHideFrame();
+          this.scene.background = new T.Color(0x8fc7ff); this.scene.fog = null;
+          if (grid) grid.visible = false;
+          buildCustomScene(this); if (customRoot) customRoot.visible = true;
+        } else {
+          if (customRoot) customRoot.visible = false;
+          if (id === 'official') { if (tv.on) setTimeout(() => tvShowFrame(true), 30); } else tvHideFrame();
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+  function tick() {
+    try {
+      if (!tv.screen) buildTv();
+      if (tv.light) tv.light.intensity = tv.on ? (lightsOff ? 1.9 : 1.1) * tv.brightness * (lightsOff ? 1 : 0.55) : 0;
+      updateTvAudio();
+      tvProjectFrame();
+      if (tv.on && !tv._navBusy) {
+        tv._navBusy = true;
+        try { const d = tvDoc(); if (d && (!tv.focusEl || !tv.focusEl.isConnected || !d.getElementById('v54-nav-style'))) tvSetupFrameNav(); } catch (e) {}
+        setTimeout(() => { tv._navBusy = false; }, 400);
+      }
+    } catch (e) {}
+  }
+  function init() {
+    hookSetScene();
+    setInterval(tick, 90);
+    setTimeout(() => buildTv(), 1500);
+    // 面板切换时刷新标题（app.js 的 openPanel 读 PANELS；这里仅确保电视面板显示更新）
+  }
+  window.__v54 = {
+    onEditorEnter, onEditorExit,
+    tv, openFloat, tvTogglePower, toggleRoomLight, toggleDoor, tvRemote,
+    store: storeState, storeLib, storeState,
+    renderStorePanel: storeHtml, renderTvPanel, renderInteractPanel, renderLevelPanel: levelHtml,
+    get studio() { return { grid, customRoot, buildCustomScene, selObj: () => selObj }; }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 600);
+})();
+

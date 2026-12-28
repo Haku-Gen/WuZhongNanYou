@@ -1,3 +1,4 @@
+/* css/v5_beauty.css */
 #studioPanel{--ink:#0b0d14;--ink2:#10131c;--line:rgba(201,160,106,.30);--line2:rgba(201,160,106,.14);--gold:#c9a06a;--gold2:#e7c896;--text:#efe6d6;--dim:#9a9388;--rose:#b5605a}
 #studioPanel .sp-head{padding:15px 22px 11px;border-bottom:1px solid var(--line2);position:relative}
 #studioPanel .sp-head .brand{font-family:"Noto Serif CJK SC",serif;font-size:22px;font-weight:700;letter-spacing:2px;color:var(--gold2)}
@@ -81,3 +82,4 @@
 #studioPanel.embedded .group{padding:10px 0}
 #studioPanel.embedded .sp-pane{padding-bottom:6px}
 @media(max-width:900px){#studioPanel.embedded{width:100%!important;max-height:none!important}}
+

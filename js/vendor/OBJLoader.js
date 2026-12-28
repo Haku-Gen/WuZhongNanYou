@@ -1,3 +1,4 @@
+/* js/vendor/OBJLoader.js */
 ( function () {
 
 	// o object_name | g group_name
@@ -787,3 +788,4 @@
 	THREE.OBJLoader = OBJLoader;
 
 } )();
+

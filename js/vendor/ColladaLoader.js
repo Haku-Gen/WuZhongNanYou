@@ -1,3 +1,4 @@
+/* js/vendor/ColladaLoader.js */
 ( function () {
 
 	class ColladaLoader extends THREE.Loader {
@@ -3688,3 +3689,4 @@
 	THREE.ColladaLoader = ColladaLoader;
 
 } )();
+

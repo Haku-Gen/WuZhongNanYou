@@ -1,3 +1,4 @@
+/* js/vendor/STLLoader.js */
 ( function () {
 
 	/**
@@ -362,3 +363,4 @@
 	THREE.STLLoader = STLLoader;
 
 } )();
+

@@ -1,3 +1,4 @@
+/* js/official_room_v5.js */
 /* 巳泷酒馆 · 官方客厅 1:1 真 3D 场景（Three.js 实时渲染）
    布局参考官方《Lingchat / 代号757》客厅资源：暖灰护墙板 + 橡木地板 + 沙发/茶几/单人沙发 + 落地灯
    + 夜景窗景+纱帘 + 电视墙（三星曲面 TV + PS5 + 回音壁）+ 挂画/绿植/雕塑/吊灯。 */
@@ -6,6 +7,7 @@
   if(!T) return;
   let scene=null, cam=null, renderer=null, _hl=null, d1=null, d2=null, d3=null, _warm=null;
   let root=null, charKey=null, active=false, built=false, saved=null, oldHidden=[];
+  let tvScreen=null, tvBezel=null, tvGroup=null;
   const ROOM={x0:-4.2,x1:4.2,z0:-3.4,z1:3.6,h:3.0};
   const U='models/official/tex/scene/';
   const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -283,6 +285,7 @@
   const scrMat=new T.MeshStandardMaterial({map:scrTex,emissiveMap:scrTex,emissive:0xffffff,emissiveIntensity:.78,roughness:.42,metalness:.08});
   const scr=new T.Mesh(curvedScreen(2.02,1.17,.055),scrMat); scr.position.z=0; tv.add(scr);
   const bezel=new T.Mesh(curvedScreen(2.07,1.22,.052),BLACK); bezel.position.z=-.012; tv.add(bezel);
+  tvScreen=scr; tvBezel=bezel; tvGroup=tv;
   box(.42,.04,.28,BLACK,0,-.64,-.05,0,0,0,tv);
   // 电视柜（沿右墙，长度沿 z）
   const consoleG=new T.Group(); consoleG.position.set(ROOM.x1-.27,0,tvZ); root.add(consoleG);
@@ -388,6 +391,9 @@
     canWalk:canWalk,
     bounds:{x0:-3.62,x1:3.62,z0:-2.30,z1:2.52},
     root:root,
+    tvScreen:tvScreen,
+    tvBezel:tvBezel,
+    tvGroup:tvGroup,
     get scene(){return scene;},
     view(name){ window.__v5RoomView && window.__v5RoomView(name); }
   };
@@ -440,3 +446,4 @@
 
   window.__V5RoomBuild=build;
 })();
+

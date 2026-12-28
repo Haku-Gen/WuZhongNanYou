@@ -1,3 +1,4 @@
+/* js/official_look.js */
 /* 官方 v4 人物外观接入（加载于 patch137 之后、app.js 之前）
    保留完整旧版 UI / 捏脸 / 动作 / 工作室 / 世界 / AI / 音乐，只把人物本体、皮肤、眉眼、头发
    换成官方 v4 验收版本（body.glb + skin_clean + 官方眉眼甲片 + 官方发片）。 */
@@ -32,7 +33,7 @@
 
   /* ---------- 官方调色：v4 完全一致的头发 / 眼睛贴图 ---------- */
   function v4TintHair(srcCanvas) {
-    const S = 2048;
+    const S = 1024;
     const c = document.createElement('canvas'); c.width = c.height = S;
     const x = c.getContext('2d');
     x.drawImage(srcCanvas, 0, 0, S, S);
@@ -53,7 +54,7 @@
   }
   function recolorHair(srcCanvas, hex) {
     const col = new T.Color(hex);
-    const S = 2048;
+    const S = 1024;
     const c = document.createElement('canvas'); c.width = c.height = S;
     const x = c.getContext('2d');
     x.drawImage(srcCanvas, 0, 0, S, S);
@@ -132,11 +133,11 @@
     tex.toupi = toupi;
     // 官方 v4 发色贴图
     if (hairImg) {
-      const c = document.createElement('canvas'); c.width = c.height = 2048; c.getContext('2d').drawImage(hairImg, 0, 0, 2048, 2048);
+      const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(hairImg, 0, 0, 1024, 1024);
       tex.hairSrcCanvas = c; tex.hairV4 = v4TintHair(c);
     }
     if (hair2Img) {
-      const c = document.createElement('canvas'); c.width = c.height = 2048; c.getContext('2d').drawImage(hair2Img, 0, 0, 2048, 2048);
+      const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(hair2Img, 0, 0, 1024, 1024);
       tex.hair2SrcCanvas = c; tex.hair2V4 = v4TintHair(c);
     }
     // 官方 v4 眼睛合成贴图
@@ -158,7 +159,7 @@
   })();
   window.__v5TexReady = V5.ready;
 
-  const DEFAULT_SKIN = '#f7f8fb'; // 默认冷白皮（近白微冷调，skin_cool 贴图已提亮去黄）
+  const DEFAULT_SKIN = '#f9e6e2'; // [enhance] 默认冷白里透粉：保留冷调底皮，乘一点血色，避免死白
   function normSkinColor(c) {
     if (!c) return DEFAULT_SKIN;
     const s = String(c).trim().toLowerCase();
@@ -341,9 +342,9 @@
       if (o.renderOrder < 1) o.renderOrder = 1;
     });
     if (!isHair2) {
+      // [enhance] 不再平移/缩放整个头发根节点：头发是带完整骨架的 SkinnedMesh，
+      // 动 scene 根节点会把头发骨骼与头部骨骼错开，动作播放时头发就会悬空/漂移。
       if (!p.scene.userData.__v5HairAdj) {
-        p.scene.position.y += 0.006;
-        p.scene.scale.set(1.035, 1.0, 1.035);
         p.scene.userData.__v5HairAdj = true;
       }
       if (!p.scene.userData.__v5CapAdded) {
@@ -429,27 +430,18 @@
 
   /* ---------- 加载主体：body.glb（官方 v4 验收文件） ---------- */
   P.loadBody = async function () {
-    try { await window.__v5TexReady; } catch (e) {}
     this.progress(0.05, '读取官方 body.glb…');
+    // [perf] 先把 body.glb 的字节解包/取回来（与人物贴图解码并行），贴图就绪后再真正解析 GLB，
+    // 这样材质 apply 时 V5.textures 一定已就绪，同时省掉串行等待。
+    try { fetch('models/orig/body.glb').then((r) => r.arrayBuffer()).catch(() => {}); } catch (e) {}
+    try { await window.__v5TexReady; } catch (e) {}
     const body = await this.ensurePart('body', 'models/orig/body.glb', 'body', true);
     if (!body) throw new Error('官方 body.glb 未打包或读取失败');
     this.body = body;
     window.__body = body; window.__bodyLegacy = body;
-    // 官方 body 的腹股沟皮肤会穿出官方裤装（v4 用固定机位遮住，旧版自由镜头会露馅）：把裤内区域压回裤内
-    try {
-      body.scene.traverse((o) => {
-        if (!o.isMesh || !o.material || o.material.name !== '皮肤' || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
-        const pos = o.geometry.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-          if (!isFinite(x) || !isFinite(y) || !isFinite(z) || Math.abs(x) > 5 || Math.abs(y) > 5 || Math.abs(z) > 5) continue;
-          if (Math.abs(x) < 0.085 && y > 0.80 && y < 1.10 && z > 0.045) pos.setZ(i, 0.035 + (z - 0.035) * 0.10);
-        }
-        pos.needsUpdate = true;
-        if (o.geometry.computeBoundingBox) o.geometry.computeBoundingBox();
-        if (o.geometry.computeBoundingSphere) o.geometry.computeBoundingSphere();
-      });
-    } catch (e) { console.warn('[v5] tame region', e); }
+    // [enhance] 移除了旧版「把腹股沟/私处顶点压回裤内」的兜底变形：
+    // 它会把阴茎和会阴整体压到 z=0.035，导致盆骨内凹、阴茎像凹进身体里。
+    // 现在保留官方 body.glb 的原始几何，穿模改由衣装自身的遮挡关系处理。
     this.progress(0.35, '校准身高与脚底…');
     this.modelRoot.updateMatrixWorld(true);
     let box = this.skinnedBox(body.scene);
@@ -468,8 +460,8 @@
     this.morphNames = new Set();
 
     this.progress(0.5, '装载官方发型与衣装…');
-    await this.setHair(this.currentHair, true);
-    await this.setOutfit(this.currentOutfit, true);
+    // [perf] 头发与衣装互不依赖，并行解包/解析
+    await Promise.all([this.setHair(this.currentHair, true), this.setOutfit(this.currentOutfit, true)]);
     window.__shirt = this.parts['cloth_shirt']; window.__pants = this.parts['cloth_pants'];
     window.__shoes = this.parts['cloth_sneakers_socks'] || this.parts['cloth_boots'];
     window.__hair = this.parts[this.currentHair];

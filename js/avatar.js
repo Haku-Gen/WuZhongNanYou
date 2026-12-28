@@ -1,3 +1,4 @@
+/* js/avatar.js */
 /*
  * 屋中男友 · 原版 757 角色系统
  * 直接加载官方 UE 导出的 body_morph.glb / 发型 / 服装 / 配饰，
@@ -198,6 +199,7 @@
     eye_down:   'eye_down_ball.json',
     eye_down_lid:'eye_down_lid.json',
     eye_down_ball:'eye_down_ball.json',
+    blink:      'blink_l.json',
     eye_left:   'eye_left.json',
     eye_right:  'eye_right.json',
     eye_left_lid:'eye_left_lid.json',
@@ -238,7 +240,7 @@
     sit_turn_l:'坐姿左转', sit_turn_r:'坐姿右转',
     kneel:'背手跪姿', kneel_hip:'跪姿顶胯', kneel_tilt:'跪姿歪头',
     kneel_turn_l:'跪姿左转', kneel_turn_r:'跪姿右转', kneel_look_down:'跪姿低头',
-    blink_l:'闭左眼', blink_r:'闭右眼',
+    blink:'眨眼', blink_l:'闭左眼', blink_r:'闭右眼',
     chair:'椅子反坐', chair_look_down:'椅子低头', chair_bury_head:'椅子埋头',
     chair_turn_l:'椅子左转', chair_turn_r:'椅子右转', chair_tilt:'椅子歪头',
     touch1:'抚摸私处 1', touch2:'抚摸私处 2',
@@ -2860,8 +2862,8 @@ rebuildLashMesh(mesh, skinZ) {
         const i = list.indexOf('socks'); if (i >= 0) list.splice(i, 1);
         const j = list.indexOf('sneakers'); if (j >= 0) list.splice(j, 1);
       }
-      const loaded = [];
-      for (const id of list) {
+      // [perf] 同一套衣装里的多个 GLB 并行加载（原先逐件串行，三件就要等三次解包+解析）
+      const loaded = (await Promise.all(list.map(async (id) => {
         const item = CLOTHES[id];
         const part = await this.ensurePart('cloth_' + id, BASE + 'clothes/' + item.file, 'cloth', true);
         if (part && item.tint) {
@@ -2869,8 +2871,8 @@ rebuildLashMesh(mesh, skinZ) {
             if (!m.map) { m.color.set(item.tint); m.needsUpdate = true; }
           });
         }
-        if (part) loaded.push({ id, part });
-      }
+        return part ? { id, part } : null;
+      }))).filter(Boolean);
       if (token !== this.outfitToken) return;
       if (!loaded.length && list.length) {
         this.log('换装失败：目标服装 GLB 均未加载，保留当前衣装', 'error');
@@ -4098,6 +4100,7 @@ rebuildLashMesh(mesh, skinZ) {
   global.Avatar = Avatar;
   global.AVATAR_CATALOG = { FILES, CLOTHES, MORPH_PAIRS, SHAPE_FIELDS, ANIMS, ANIM_LABELS, PC_MAP, BASE, SCULPT_NODES, SKIN_NODES, NODE_AXES };
 })(window);
+
 
 
 

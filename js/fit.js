@@ -1,0 +1,1 @@
+(function(){function fit(){var l=window.innerWidth>window.innerHeight*1.05;document.body.classList.toggle("land",l);document.documentElement.style.setProperty("--vh",window.innerHeight+"px");}fit();window.addEventListener("resize",fit);window.addEventListener("orientationchange",function(){setTimeout(fit,260);setTimeout(fit,700);});})();

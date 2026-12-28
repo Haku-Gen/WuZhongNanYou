@@ -1,9 +1,14 @@
+/* js/makeup_studio.js */
 /* 巳泷酒馆 · 官方角色工坊 v2
    妆容：唇色 / 眼影 / 腮红 / 高光 / 阴影，每层独立可调 位置X/Y · 大小 · 水平/垂直拉伸 · 旋转 · 浓度/范围
         基础皮肤为去妆版 skin_cool_plain.png（冷白底皮），默认叠回当前确认妆容；其他由玩家探索；捏脸后不适配可手动兜底微调。
    纹身：透明底 PNG，可在身体任意表面点击/拖动贴附（自动找最近骨骼跟随动画），并调大小/旋转/透明度/微调。 */
 (function(){
   const T = window.THREE;
+  if (!T || !window.renderer || !window.cam) {
+    window.__studioReady = false;
+    return;
+  }
   const Q = new URLSearchParams(location.search);
   const FM = 4096, FW = 2048;
   const EYE_L = [838, 1068], EYE_R = [1212, 1068];
@@ -14,7 +19,7 @@
   const zeroT = ()=>({x:0,y:0,s:1,sx:1,sy:1,rot:0});
 
   const PRESETS = {
-    default:  {label:'默认当前妆', lip:['#8a4c45',.68,.26], shadow:['#7a4438',.44,.94], blush:['#c2695e',0,1], high:['#ffe2c8',0], contour:['#6e4838',0]},
+    default:  {label:'默认当前妆', lip:['#e7a6a3',.40,.24], shadow:['#7a4438',.44,.94], blush:['#c2695e',0,1], high:['#ffe2c8',0], contour:['#6e4838',0]},
     nude:     {label:'清透裸妆', lip:['#b86b60',.34,.28], shadow:['#8a5a48',.22,1.0], blush:['#d98a7a',.26,1.0], high:['#ffe8d4',.28], contour:['#7a513f',.16]},
     cool:     {label:'冷调高街', lip:['#8f3f4a',.58,.2], shadow:['#5c4a63',.55,1.15], blush:['#b06a7a',.18,1.05], high:['#e6e6ff',.42], contour:['#4a3a44',.44]},
     bronze:   {label:'暖阳古铜', lip:['#a35a44',.48,.25], shadow:['#8a4f2c',.48,1.2], blush:['#c96a45',.52,1.15], high:['#ffd9a0',.46], contour:['#5e3a25',.52]},
@@ -22,7 +27,7 @@
     stage:    {label:'舞台浓妆', lip:['#8a1f2d',.92,.80], shadow:['#3b1d3f',.9,1.25], blush:['#d4566a',.54,1.1], high:['#fff0d8',.66], contour:['#3a2229',.58]}
   };
   const SW = {
-    lip:['#8a4c45','#b86b60','#a35a44','#8f3f4a','#8a1f2d','#5e2634','#c4756b','#7a3f3a'],
+    lip:['#e7a6a3','#f0b7b0','#d98f8a','#8a4c45','#b86b60','#a35a44','#8f3f4a','#8a1f2d','#5e2634','#c4756b','#7a3f3a'],
     shadow:['#7d4638','#8a5a48','#5c4a63','#8a4f2c','#2e2228','#3b1d3f','#9c5f52','#4b3a33'],
     blush:['#c2695e','#d98a7a','#c96a45','#d4566a','#b06a7a','#e0a090'],
     high:['#ffe2c8','#ffe8d4','#ffd9a0','#e6e6ff','#fff0d8'],
@@ -31,7 +36,7 @@
 
   const S = {
     tab:'makeup', preset:'default',
-    lip:{c:'#8a4c45', a:.68, g:.26, ...zeroT()},
+    lip:{c:'#e7a6a3', a:.40, g:.24, ...zeroT()},
     shadow:{c:'#7a4438', a:.44, sp:.94, ...zeroT()},
     blush:{c:'#c2695e', a:0, sp:1, ...zeroT()},
     high:{c:'#ffe2c8', a:0, ...zeroT()},
@@ -498,3 +503,4 @@
     cam.updateProjectionMatrix();
   };
 })();
+

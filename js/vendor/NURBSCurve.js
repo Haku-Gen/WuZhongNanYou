@@ -1,3 +1,4 @@
+/* js/vendor/NURBSCurve.js */
 ( function () {
 
 	/**
@@ -61,3 +62,4 @@
 	THREE.NURBSCurve = NURBSCurve;
 
 } )();
+

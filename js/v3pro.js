@@ -1,3 +1,4 @@
+/* js/v3pro.js */
 /* ==========================================================================
  * 屋中男友 v3 专业捏脸增强 (v3pro)
  * 1) 全身部位 10 轴由 patch200 FINE2 扩展（cat: body）
@@ -680,3 +681,4 @@
   const iv = setInterval(() => { hookInit(); if (hooked) clearInterval(iv); }, 300);
   window.addEventListener('load', () => setTimeout(hookInit, 600));
 })(window);
+

@@ -1,3 +1,4 @@
+/* js/world.js */
 /*
  * 屋中男友 · 世界系统
  * 官方只给了 UE 关卡（Lingchat.usmap），没有导出任何场景模型，
@@ -1208,5 +1209,6 @@
 
   global.World = World;
 })(window);
+
 
 

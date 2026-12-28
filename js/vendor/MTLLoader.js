@@ -1,3 +1,4 @@
+/* js/vendor/MTLLoader.js */
 ( function () {
 
 	/**
@@ -470,3 +471,4 @@
 	THREE.MTLLoader = MTLLoader;
 
 } )();
+

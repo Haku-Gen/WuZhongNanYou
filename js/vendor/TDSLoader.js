@@ -1,3 +1,4 @@
+/* js/vendor/TDSLoader.js */
 ( function () {
 
 	/**
@@ -990,3 +991,4 @@
 	THREE.TDSLoader = TDSLoader;
 
 } )();
+

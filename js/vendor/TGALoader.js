@@ -1,3 +1,4 @@
+/* js/vendor/TGALoader.js */
 ( function () {
 
 	class TGALoader extends THREE.DataTextureLoader {
@@ -482,3 +483,4 @@
 	THREE.TGALoader = TGALoader;
 
 } )();
+

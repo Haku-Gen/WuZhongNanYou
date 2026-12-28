@@ -1,3 +1,4 @@
+/* js/toolbox.js */
 /* 1.35 工作室 · Blender 式工具箱：雕刻笔刷 / 上色 / 纹理上传与分辨率 / 网格处理 / 粗略定骨与精细拼接 */
 (function (global) {
   'use strict';
