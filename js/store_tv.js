@@ -29,7 +29,9 @@
   #v54-float .fh{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#151a2a;font-size:12px;color:#cfd6ea;}
   #v54-float .fh input{flex:1;min-width:0;background:#0c0f18;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#dfe5f5;padding:4px 6px;font-size:11px;}
   #v54-float iframe{flex:1;width:100%;border:0;background:#fff;}
-  #v54-float .ff{font-size:10px;color:#8f9ab5;padding:4px 8px;}
+  #v54-float .ff{display:none!important;}
+  #v54-float iframe{background:#fff!important;}
+  #v54-float #v54-float-native{display:none!important;}
   .v54-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px;}
   .v54-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;}
   .v54-card b{font-size:12.5px;line-height:1.35;}
@@ -99,8 +101,8 @@
   // 电视显示视口：网页版 iframe 用真实 CSS 视口渲染并按比例居中贴到 3D 屏幕（其它区域保持电视黑边），APK 原生用 WebView CSS zoom 模拟
   const TV_VIEWS = {
     pc:     { w: 1366, h: 768, label: '电脑', sub: '16:9' },
-    tablet: { w: 1024, h: 768, label: '平板', sub: '4:3' },
-    phone:  { w: 390,  h: 844, label: '手机', sub: '9:19.5' }
+    tablet: { w: 1024, h: 576, label: '平板', sub: '横屏 16:9' },
+    phone:  { w: 854,  h: 480, label: '手机', sub: '横屏 16:9' }
   };
   const TV_NATIVE = !!(window.NativeBridge && typeof window.NativeBridge.tvStart === 'function');
   const tv = {
@@ -513,8 +515,7 @@
         const tvAspect = 2.02 / 1.17;
         const vAspect = FW / FH;
         let u0 = 0, u1 = 1, v0 = 0, v1 = 1;
-        if (vAspect > tvAspect) { const f = tvAspect / vAspect; v0 = (1 - f) / 2; v1 = 1 - v0; }
-        else if (vAspect < tvAspect) { const f = vAspect / tvAspect; u0 = (1 - f) / 2; u1 = 1 - u0; }
+        u0 = 0; u1 = 1; v0 = 0; v1 = 1; // v1.0：全部设备横屏 16:9 视口，整幅铺满电视屏幕，禁止黑边/黑块
         const wp = (u, v) => {
           // corners 顺序：TL, TR, BR, BL（世界坐标）
           const tx0 = corners[0].x + (corners[1].x - corners[0].x) * u, ty0 = corners[0].y + (corners[1].y - corners[0].y) * u, tz0 = corners[0].z + (corners[1].z - corners[0].z) * u;
@@ -1419,8 +1420,8 @@
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
     monitor: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>',
-    tablet: '<rect x="5.5" y="3" width="13" height="18" rx="2.2"/><path d="M11 17.6h2"/>',
-    phone: '<rect x="7.2" y="2.5" width="9.6" height="19" rx="2.2"/><path d="M10.8 18.4h2.4"/>'
+    tablet: '<rect x="3" y="5.2" width="18" height="13.6" rx="2.2"/><path d="M11 20.4h2"/>',
+    phone: '<rect x="4" y="6" width="16" height="12" rx="2.2"/><path d="M10 19.6h4"/>'
   };
   function tvIco(name) { return '<svg class="tvico" viewBox="0 0 24 24" aria-hidden="true">' + (TV_ICO[name] || '') + '</svg>'; }
   function renderTvPanel() {

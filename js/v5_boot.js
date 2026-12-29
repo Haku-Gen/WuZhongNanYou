@@ -19,7 +19,7 @@
   const RUIN_BOX = { minX: -4.45, maxX: 4.45, minZ: -2.85, maxZ: 3.15, maxY: 4.1 };
   const STREET_BOX = { minX: -17.2, maxX: 17.2, minZ: 4.15, maxZ: 24.2, maxY: 4.1 };
 
-  function roomActive() { return !!((window.__V5Room && window.__V5Room.active) || (window.__V8Street && window.__V8Street.active) || (window.__V7Ruin && window.__V7Ruin.active)); }
+  function roomActive() { return !!((window.__V5Room && window.__V5Room.active) || (window.__V8Street && window.__V8Street.active) || (window.__V7Ruin && window.__V7Ruin.active) || (window.__V1School && window.__V1School.active)); }
   function applyRoomLightsForOld() { /* 旧场景由 original setScene 重置 */ }
 
   const origSetScene = P.setScene;
@@ -170,8 +170,8 @@
       const sw = Math.sin(this.phase), cw = Math.cos(this.phase);
       const amp = Math.min(1, 0.72 + this.speed * 0.28);
       // 腿：负 X = 向前抬腿；膝盖只向后弯（正 X）
-      const thL = -sw * 0.50 * a * amp, thR = sw * 0.50 * a * amp;
-      const knL = Math.max(0, cw) * 0.86 * a * amp, knR = Math.max(0, -cw) * 0.86 * a * amp;
+      const thL = -sw * 0.44 * a * amp, thR = sw * 0.44 * a * amp;
+      const knL = Math.max(0, cw) * 0.78 * a * amp, knR = Math.max(0, -cw) * 0.78 * a * amp;
       const ftL = (-0.14 * Math.max(0, cw) + 0.10 * Math.max(0, -sw)) * a;
       const ftR = (-0.14 * Math.max(0, -cw) + 0.10 * Math.max(0, sw)) * a;
       // 手臂：与同侧腿反向自然摆动，肘部微屈
@@ -200,8 +200,8 @@
       const rot = (bones, bn, ang, worldAxis) => {
         if (Math.abs(ang) < 1e-4) return;
         const b = bones[bn]; if (!b) return;
-        if (b.parent) { b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(pq); axis.copy(worldAxis).applyQuaternion(pq.invert()).normalize(); }
-        else axis.copy(worldAxis);
+        // v1.0：绕“骨骼自身局部坐标里的世界轴”旋转（右乘），旧写法用父骨骼坐标系右乘，结果变成左右侧摆
+        b.getWorldQuaternion(pq); axis.copy(worldAxis).applyQuaternion(pq.invert()).normalize();
         dq.setFromAxisAngle(axis, ang);
         b.quaternion.multiply(dq);
         b.updateMatrix();
@@ -213,7 +213,7 @@
       });
       // 重心：每步一次轻微上下+左右（modelRoot 本地坐标，随角色朝向自动旋转）
       const bob = (0.5 - 0.5 * Math.cos(this.phase * 2)) * 0.016 * a;
-      const sway = Math.sin(this.phase) * 0.011 * a;
+      const sway = Math.sin(this.phase) * 0.004 * a;
       if (avatar.modelRoot && avatar._rootBasePos) {
         avatar.modelRoot.position.y = avatar._rootBasePos.y + bob;
         avatar.modelRoot.position.x = avatar._rootBasePos.x + sway;

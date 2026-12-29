@@ -12,6 +12,12 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const LOAD = new T.TextureLoader();
   const V7 = 'models/v7/tex/';
+  const V1U = 'models/official/tex/';
+  function tex1(name, rx, ry) { const t = LOAD.load(V1U + name, (x) => { x.encoding = T.sRGBEncoding; x.anisotropy = 8; x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(rx || 1, ry || 1); }); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); return t; }
+  const sakuraLeafTex = tex1('v1_sakura_leaf.png');
+  const pineLeafTex = tex1('v1_pine_leaf.png');
+  const bushLeafTex = tex1('v1_bush_leaf.png');
+  const barkTex = tex1('v1_bark.png', 1, 2.5);
 
   // ---------- 贴图工具 ----------
   function canvasTex(w, h, draw, rx, ry) {
@@ -82,9 +88,15 @@
   const warmGlowM = new T.MeshBasicMaterial({ color: 0xffe2ad });
   const blossomM = M(0xf3a9c8, .92, 0, { map: blossomTex });
   const blossomDarkM = M(0xdf8fb4, .94, 0, { map: blossomTex });
-  const trunkM = M(0x5c4334, .9, 0);
+  const trunkM = M(0xffffff, .92, 0, { map: barkTex });
   const leafM = M(0x4d7f45, .9, 0);
   const leafDarkM = M(0x3c6a3b, .92, 0);
+  const sakuraCardMat = new T.MeshStandardMaterial({ map: sakuraLeafTex, transparent: true, alphaTest: .36, side: T.DoubleSide, roughness: .84, metalness: 0, depthWrite: true });
+  const sakuraCardMatDark = new T.MeshStandardMaterial({ map: sakuraLeafTex, color: 0xf0cfd9, transparent: true, alphaTest: .36, side: T.DoubleSide, roughness: .86, metalness: 0, depthWrite: true });
+  const pineCardMat = new T.MeshStandardMaterial({ map: pineLeafTex, transparent: true, alphaTest: .34, side: T.DoubleSide, roughness: .86, metalness: 0, depthWrite: true });
+  const bushCardMat = new T.MeshStandardMaterial({ map: bushLeafTex, transparent: true, alphaTest: .34, side: T.DoubleSide, roughness: .86, metalness: 0, depthWrite: true });
+  const canopyCoreM = M(0xf0b6d1, .96, 0, { transparent: true, opacity: .92 });
+  const canopyCoreM2 = M(0xe3a1bf, .97, 0, { transparent: true, opacity: .92 });
 
   function box(w, h, d, m, x, y, z, rx, ry, rz, p, cast) {
     const g = new T.Mesh(new T.BoxGeometry(w, h, d), m); g.position.set(x || 0, y || 0, z || 0); g.rotation.set(rx || 0, ry || 0, rz || 0); g.castShadow = cast !== false; g.receiveShadow = true; (p || scene).add(g); return g;
@@ -153,10 +165,10 @@
     for (let i = 0; i < 9; i++) box(.055, .95, .055, blackM, -1.86 + i * .465, .48, fz + .92, 0, 0, 0, bal);
     for (let i = 0; i < 5; i++) { box(.05, .05, .9, blackM, -1.86 + i * .93, .45, fz + .48, 0, 0, 0, bal); }
     // 玄关小雨棚 + 立柱
-    box(2.25, .14, 1.35, woodM, doorX, 2.62, fz + .62, 0, 0, 0, houseExt);
-    box(2.42, .11, 1.5, roofM, doorX, 2.75, fz + .66, 0.12, 0, 0, houseExt);
-    box(.14, 2.56, .14, darkWoodM, doorX - .95, 1.28, fz + 1.1, 0, 0, 0, houseExt);
-    box(.14, 2.56, .14, darkWoodM, doorX + .95, 1.28, fz + 1.1, 0, 0, 0, houseExt);
+    box(3.15, .14, 1.5, woodM, doorX, 2.62, fz + .7, 0, 0, 0, houseExt);
+    box(3.35, .11, 1.68, roofM, doorX, 2.75, fz + .74, 0.12, 0, 0, houseExt);
+    box(.14, 2.56, .14, darkWoodM, doorX - 1.42, 1.28, fz + 1.02, 0, 0, 0, houseExt);
+    box(.14, 2.56, .14, darkWoodM, doorX + 1.42, 1.28, fz + 1.02, 0, 0, 0, houseExt);
     // 台阶 + 门口地垫
     box(2.0, .12, .8, stoneM, doorX, .06, fz + .55, 0, 0, 0, houseExt);
     box(2.3, .12, .55, stoneM, doorX, -.02, fz + 1.12, 0, 0, 0, houseExt);
@@ -227,19 +239,26 @@
     const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s || 1); parent.add(g);
     const o = opts || {};
     const tr = 0.24 * s;
-    // 树干带轻微弯曲
-    cyl(tr * .62, tr, 2.9, trunkM, 0, 1.45, 0, 0, 0, 0, 10, g);
-    cyl(tr * .3, tr * .58, 1.5, trunkM, .18, 2.95, .05, 0, 0, -.18, 8, g);
-    // 主枝
+    cyl(tr * .62, tr, 2.9, trunkM, 0, 1.45, 0, 0, 0, 0, 12, g);
+    cyl(tr * .30, tr * .58, 1.5, trunkM, .18, 2.95, .05, 0, 0, -.18, 10, g);
     const branches = [[.85, 3.55, .25, 0, 0, -0.85, 1.0], [-.8, 3.5, -.1, 0, 0, 0.9, .95], [.1, 3.8, .75, 0.85, 0, 0, .9], [.15, 3.75, -.75, -0.85, 0, 0, .95]];
-    branches.forEach((b, i) => { const br = cyl(.07, .14, 1.7, trunkM, b[0] * .55, b[1] - .2, b[2] * .55, b[3], 0, b[4] * .72, 7, g); });
-    // 花冠：多团块叠层
-    const blobs = [[0, 4.75, 0, 1.42, 1.05, 1.32], [1.05, 4.45, .35, 1.05, .85, 1.0], [-1.0, 4.5, -.25, 1.1, .9, 1.02], [.25, 4.35, 1.0, .95, .75, .9], [-.2, 4.4, -.95, 1.0, .8, .92], [.55, 5.3, -.2, .95, .75, .9], [-.5, 5.15, .35, .85, .7, .82], [1.35, 4.0, -.45, .72, .58, .68], [-1.35, 3.95, .5, .74, .58, .7]];
-    blobs.forEach((b, i) => {
-      const geo = new T.IcosahedronGeometry(1, 2); const pos = geo.attributes.position;
-      for (let k = 0; k < pos.count; k++) { const f = 1 + Math.sin(k * 12.7 + i * 3.1) * .09; pos.setXYZ(k, pos.getX(k) * f, pos.getY(k) * f, pos.getZ(k) * f); }
-      geo.computeVertexNormals();
-      const m = new T.Mesh(geo, i % 2 ? blossomM : blossomDarkM); m.position.set(b[0], b[1], b[2]); m.scale.set(b[3], b[4], b[5]); m.castShadow = !o.noShadow; m.receiveShadow = false; g.add(m);
+    branches.forEach((b, i) => { cyl(.07, .14, 1.7, trunkM, b[0] * .55, b[1] - .2, b[2] * .55, b[3], 0, b[4] * .72, 8, g); });
+    const cards = [[0, 4.8, 0, 2.75, 2.35], [1.15, 4.4, .35, 2.1, 1.85], [-1.1, 4.45, -.25, 2.2, 1.9], [.25, 4.25, 1.05, 2.0, 1.7], [-.2, 4.3, -1.05, 2.1, 1.75], [.5, 5.35, -.15, 1.9, 1.65], [-.45, 5.1, .4, 1.7, 1.5]];
+    const cardGeo = new T.PlaneGeometry(1, 1);
+    cards.forEach((b, i) => {
+      for (let k = 0; k < 2; k++) {
+        const m = new T.Mesh(cardGeo, (i + k) % 2 ? sakuraCardMat : sakuraCardMatDark);
+        m.position.set(b[0] + (k ? .1 : 0), b[1], b[2] + (k ? -.08 : 0));
+        m.scale.set(b[3] * (k ? 1.02 : 1), b[4], 1);
+        m.rotation.y = i * 0.82 + k * 1.42 + rnd(-.25, .25);
+        m.rotation.z = rnd(-.22, .22);
+        m.castShadow = false; m.receiveShadow = false;
+        g.add(m);
+      }
+    });
+    [[0, 4.65, -.1, 1.35, .92, 1.2], [.55, 4.35, .3, .95, .72, .9]].forEach((b, i) => {
+      const core = new T.Mesh(new T.IcosahedronGeometry(1, 1), i ? canopyCoreM2 : canopyCoreM);
+      core.position.set(b[0], b[1], b[2]); core.scale.set(b[3], b[4], b[5]); core.castShadow = false; g.add(core);
     });
     if (!o.noCollide) addCircle(x, z, .62 * (s || 1));
     if (!o.noSway) g.userData.__v8Tree = { base: 0, phase: rnd(0, 6.28), amp: .008 };
@@ -247,8 +266,17 @@
   }
   function buildPine(x, z, s, parent) {
     const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s || 1); parent.add(g);
-    cyl(.14, .2, 2.4, trunkM, 0, 1.2, 0, 0, 0, 0, 8, g);
-    for (let i = 0; i < 4; i++) { const c = new T.Mesh(new T.ConeGeometry(1.25 - i * .2, 1.1, 9), i % 2 ? leafM : leafDarkM); c.position.set((i % 2 ? .12 : -.1), 2.2 + i * .62, 0); c.castShadow = true; g.add(c); }
+    cyl(.14, .2, 2.6, trunkM, 0, 1.3, 0, 0, 0, 0, 10, g);
+    const cardGeo = new T.PlaneGeometry(1, 1);
+    const tiers = [[1.7, 2.5, 1.55], [2.35, 2.15, 1.45], [3.0, 1.65, 1.25], [3.55, 1.15, 1.05]];
+    tiers.forEach((t, i) => {
+      for (let k = 0; k < 2; k++) {
+        const m = new T.Mesh(cardGeo, pineCardMat);
+        m.position.set(0, t[0], 0); m.scale.set(t[1], t[2], 1);
+        m.rotation.y = i * .7 + k * Math.PI / 2 + .2; m.rotation.z = rnd(-.08, .08);
+        m.castShadow = false; m.receiveShadow = false; g.add(m);
+      }
+    });
     addCircle(x, z, .5 * (s || 1)); return g;
   }
   function buildLantern(x, z, parent, withLight) {
@@ -281,6 +309,20 @@
     const grass = new T.Mesh(new T.PlaneGeometry(44, 30), M(0xffffff, .96, 0, { map: grassTex })); grass.rotation.x = -Math.PI / 2; grass.position.set(0, -.03, 1.5); grass.receiveShadow = true; grass.name = 'v8_ground_grass'; root.add(grass);
     // 远景大地面：铺到地平线，避免神社/街道边缘露出天空底色断层
     (function(){ const t = grassTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); const big = new T.Mesh(new T.PlaneGeometry(260, 220), M(0x9fb88a, .98, 0, { map: t })); big.rotation.x = -Math.PI / 2; big.position.set(0, -.08, 28); big.name = 'v8_far_ground'; root.add(big); })();
+    // 远景箱庭背景（位于空气墙之外，营造“世界很大”的沉浸感）
+    (function(){
+      const pt = canvasTex(2048, 512, (x, w, h) => {
+        const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#74b6ef'); g.addColorStop(.36, '#bfe2fb'); g.addColorStop(.52, '#e9f5fc'); g.addColorStop(.535, '#a6cd8a'); g.addColorStop(1, '#7fae65'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+        for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(255,255,255,.62)'; const cx = Math.random() * w, cy = 36 + Math.random() * 150; for (let j = 0; j < 6; j++) { x.beginPath(); x.ellipse(cx + j * 32 - 80, cy + Math.sin(j * 1.3) * 10, 48, 22, 0, 0, 7); x.fill(); } }
+        x.fillStyle = 'rgba(124,162,190,.55)'; x.beginPath(); x.moveTo(0, 266); for (let i = 0; i <= 40; i++) x.lineTo(i * w / 40, 238 - Math.sin(i * 1.4) * 30 - Math.cos(i * .5) * 16); x.lineTo(w, 282); x.lineTo(0, 282); x.fill();
+        x.fillStyle = 'rgba(108,148,118,.5)'; x.beginPath(); x.moveTo(0, 280); for (let i = 0; i <= 48; i++) x.lineTo(i * w / 48, 264 - Math.sin(i * 2.1 + 1) * 18); x.lineTo(w, 300); x.lineTo(0, 300); x.fill();
+        for (let i = 0; i < 74; i++) { const cx = (i / 74) * w + (i % 4) * 7, cy = 282 + (i % 4) * 5, r = 18 + (i % 3) * 8; x.fillStyle = i % 3 === 0 ? 'rgba(255,214,228,.95)' : (i % 3 === 1 ? 'rgba(255,180,208,.94)' : 'rgba(150,192,125,.95)'); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); if (i % 3 !== 2) { x.fillStyle = 'rgba(255,232,242,.82)'; x.beginPath(); x.arc(cx - 6, cy - 6, r * .48, 0, 7); x.fill(); } }
+        for (let i = 0; i < 10; i++) { const hx = i * 210 + 70, hy = 300 + (i % 2) * 8; x.fillStyle = '#cbb89e'; x.fillRect(hx, hy, 92, 34); x.fillStyle = '#8b725a'; x.beginPath(); x.moveTo(hx - 8, hy); x.lineTo(hx + 46, hy - 24); x.lineTo(hx + 100, hy); x.fill(); }
+        x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, 340, w, 60);
+      }, 1, 1);
+      const m = new T.Mesh(new T.CylinderGeometry(46, 46, 24, 56, 1, true), new T.MeshBasicMaterial({ map: pt, side: T.BackSide, fog: false, toneMapped: false }));
+      m.position.set(0, 10.2, 12); m.name = 'v8_street_panorama'; root.add(m);
+    })();
     const walkMat = M(0xffffff, .86, 0, { map: pavingTex });
     // 近侧人行道（z 8.15..9.45）
     box(40, .08, 1.35, walkMat, 0, -.01, 8.82, 0, 0, 0, root, false);
@@ -311,14 +353,11 @@
       box(x1 - x0, .09, .08, fenceM, (x0 + x1) / 2, .52, z, 0, 0, 0, root, false);
       box(x1 - x0, .34, .1, M(0xdcd6cb, .85), (x0 + x1) / 2, .18, z, 0, 0, 0, root, false);
     }
-    fenceRun(8.05, -8.8, -3.45); fenceRun(8.05, -1.75, 8.8);
-    // 院门柱 + 木门牌
-    box(.3, 1.45, .3, fenceWood, -3.45, .72, 8.05, 0, 0, 0, root); box(.3, 1.45, .3, fenceWood, -1.75, .72, 8.05, 0, 0, 0, root);
-    box(.22, .5, .1, fenceM, -3.45, 1.55, 8.05, 0, 0, 0, root);
-    const signTex = canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#5f3e28'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9a36c'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#f6e7c8'; x.font = 'bold 62px "Songti SC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('巳泷宅', w / 2, h / 2 + 4); });
-    const sign = plane(.62, .32, new T.MeshStandardMaterial({ map: signTex, roughness: .7 }), -3.45, 1.28, 8.115, 0, 0, 0, root);
-    // 信箱
-    const mb = new T.Group(); mb.position.set(-1.35, 0, 7.82); root.add(mb); cyl(.045, .05, 1.05, blackM, 0, .52, 0, 0, 0, 0, 10, mb); box(.42, .3, .26, M(0xb54332, .55, .1), 0, 1.16, 0, 0, -.3, 0, mb); box(.44, .03, .28, M(0xc95a47, .5), 0, 1.32, 0, 0, -.3, 0, mb); addCircle(-1.35, 7.82, .35);
+    fenceRun(8.05, -8.8, -4.65); fenceRun(8.05, -0.55, 8.8);
+    // 院门完全敞开（不设木板/木门牌挡路），只保留两侧矮柱头
+    box(.2, 1.16, .2, fenceWood, -4.65, .58, 8.05, 0, 0, 0, root, false); box(.2, 1.16, .2, fenceWood, -0.55, .58, 8.05, 0, 0, 0, root, false);
+    // 信箱移到院门右侧（不挡路）
+    const mb = new T.Group(); mb.position.set(-0.2, 0, 7.65); root.add(mb); cyl(.045, .05, 1.05, blackM, 0, .52, 0, 0, 0, 0, 10, mb); box(.42, .3, .26, M(0xb54332, .55, .1), 0, 1.16, 0, 0, -.3, 0, mb); box(.44, .03, .28, M(0xc95a47, .5), 0, 1.32, 0, 0, -.3, 0, mb); addCircle(-0.2, 7.65, .26);
     // 侧门矮栏（院子两侧）
     for (const sx of [-8.8, 8.8]) { box(.18, 1.25, 4.3, fenceWood, sx, .62, 5.9, 0, 0, 0, root, false); box(.1, .09, 4.1, fenceM, sx + (sx < 0 ? .1 : -.1), .95, 5.9, 0, 0, 0, root, false); }
 
@@ -326,12 +365,12 @@
     buildSakura(-7.35, 5.4, 1.02, root, {});
     buildSakura(5.4, 6.3, .92, root, {});
     buildPine(7.7, 5.1, 1.05, root); buildPine(-0.45, 5.05, .46, root);
-    // 绣球/灌木花丛
+    // 绣球/灌木花丛：透明 PNG 贴图交叉面片（半写实 CG）
     function bush(x, z, s, pink) {
       const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s || 1); root.add(g);
-      cyl(.22, .28, .28, M(0x3d5a3a, .9), 0, .12, 0, 0, 0, 0, 9, g);
-      for (let i = 0; i < 5; i++) { const b = new T.Mesh(new T.IcosahedronGeometry(rnd(.2, .3), 1), i % 2 ? leafM : leafDarkM); b.position.set(rnd(-.22, .22), rnd(.32, .52), rnd(-.2, .2)); b.castShadow = true; g.add(b); }
-      for (let i = 0; i < 4; i++) { const f = new T.Mesh(new T.IcosahedronGeometry(rnd(.07, .11), 0), M(pink ? 0xf29ab8 : 0xf5e6b8, .8)); f.position.set(rnd(-.24, .24), rnd(.45, .68), rnd(-.22, .22)); g.add(f); }
+      cyl(.16, .2, .22, M(0x3d5a3a, .9), 0, .1, 0, 0, 0, 0, 8, g);
+      const geo = new T.PlaneGeometry(1.0, .92);
+      for (let k = 0; k < 2; k++) { const m = new T.Mesh(geo, bushCardMat); m.position.set(0, .52, 0); m.rotation.y = k * Math.PI / 2 + rnd(-.15, .15); m.castShadow = false; g.add(m); }
       addCircle(x, z, .38 * (s || 1)); return g;
     }
     bush(-4.2, 5.0, 1.0, true); bush(-1.0, 5.15, .9, false); bush(3.9, 4.9, 1.0, true); bush(2.6, 7.3, .9, true); bush(-5.9, 7.2, 1.0, false); bush(6.8, 7.2, .9, false);
@@ -380,7 +419,7 @@
       const hill = new T.Mesh(new T.SphereGeometry(10 + i % 3 * 2, 16, 10), M(0x88a9a0, .98, 0, { fog: true })); hill.scale.set(1.7, .42, .7); hill.position.set(-24 + i * 8.5, -1.2, 33 + (i % 2) * 4); hill.receiveShadow = false; hill.castShadow = false; root.add(hill);
     }
     // 街道尽头两侧树墙，避免看到世界边缘
-    for (const sx of [-19.5, 19.5]) { for (let z = 7; z < 27; z += 4.5) { const b = new T.Mesh(new T.IcosahedronGeometry(2.4, 1), leafDarkM); b.position.set(sx, 2.2, z); b.scale.set(.7, 1.1, 1.2); root.add(b); } }
+    for (const sx of [-19.5, 19.5]) { for (let z = 7; z < 27; z += 6.0) { for (let k = 0; k < 2; k++) { const m = new T.Mesh(new T.PlaneGeometry(1, 1), bushCardMat); m.position.set(sx, 2.1, z); m.scale.set(4.6, 4.0, 1); m.rotation.y = k * Math.PI / 2 + .3; m.castShadow = false; root.add(m); } } }
 
     // ---- 神社 ----
     const shrine = new T.Group(); shrine.name = 'v8_shrine'; root.add(shrine);
@@ -450,9 +489,9 @@
     // 别墅主体：只能从房门走廊进入（x -3.08..-2.12），其余不可穿墙
     const inDoor = (x > -3.06 && x < -2.14);
     if (z < 4.36 && x > -4.95 && x < 4.95) { if (!inDoor) return false; return true; }
-    // 前院边界：z<8.1 仅 x[-8.7,8.7]；围栏在 z≈8.05，只留院门
+    // 前院边界：z<8.1 仅 x[-8.7,8.7]；围栏在 z≈8.05，院门整段敞开
     if (z < 8.15 && (x < -8.7 || x > 8.7)) return false;
-    if (z > 7.82 && z < 8.24 && !(x > -3.36 && x < -1.84)) return false;
+    if (z > 7.86 && z < 8.22 && !(x > -4.55 && x < -0.65)) return false;
     // 马路对面：z>17.15 仅神社参道 x[10.5,14.5]
     if (z > 17.1 && !(x > 10.5 && x < 14.5)) return false;
     for (let i = 0; i < colliders.rects.length; i++) { const r = colliders.rects[i]; if (x > r.x0 - .24 && x < r.x1 + .24 && z > r.z0 - .24 && z < r.z1 + .24) return false; }
@@ -476,13 +515,13 @@
     if (window.__ling && window.__ling.state().scene !== 'street') {
       window.__ling.setScene('street');
     } else if (API.AV && API.AV.setScene) { API.AV.setScene('street'); }
-    setTimeout(() => { if (window.__move21) window.__move21.set(-2.6, 4.95); if (API.AV) { API.AV.theta = 0.0; API.AV.phi = 1.42; API.AV.radius = 4.6; } }, 30);
+    setTimeout(() => { if (window.__move21) window.__move21.set(-2.6, 5.6); if (API.AV) { API.AV.theta = 0.0; API.AV.phi = 1.42; API.AV.radius = 4.6; } }, 30);
     showHint('日式街道 · 樱花神社 · 别墅外观');
   }
   function enterRoom() {
     const now = performance.now(); if (now - transitionLock < 700) return; transitionLock = now;
     if (window.__ling) window.__ling.setScene('official');
-    setTimeout(() => { if (window.__move21) window.__move21.set(-2.6, 2.15); if (API.AV) { API.AV.theta = 0.0; API.AV.phi = 1.43; API.AV.radius = 3.6; } }, 30);
+    setTimeout(() => { if (window.__move21) window.__move21.set(-2.6, 2.5); if (API.AV) { API.AV.theta = 0.0; API.AV.phi = 1.43; API.AV.radius = 3.6; } }, 30);
     showHint('自建客厅 3D');
   }
   let hintEl = null, hintT = 0;
@@ -500,6 +539,8 @@
       if (cur === 'street') {
         if (window.__V5Room && window.__V5Room.active) window.__V5Room.deactivate();
         activate();
+        transitionLock = performance.now() + 500;
+        setTimeout(() => { const s2 = window.__move21 && window.__move21.state; if (s2 && (s2.z < 4.4 || s2.z > 22 || Math.abs(s2.x) > 15 || Math.abs(s2.x + 2.6) > 4)) { window.__move21.set(-2.6, 5.6); } }, 60);
       } else {
         deactivate();
         if (cur === 'official') { houseExt.visible = true; setTimeout(() => { if (window.__V8Env) __V8Env.apply(true); }, 50); }
@@ -514,12 +555,12 @@
     const st = mv.state;
     if (active) {
       // 走到别墅门口走廊 → 进客厅
-      if (st.x > -3.06 && st.x < -2.14 && st.z < 4.45) { enterRoom(); return; }
+      if (st.x > -3.06 && st.x < -2.14 && st.z < 4.32) { enterRoom(); return; }
     } else if (window.__V5Room && window.__V5Room.active) {
       // 靠近玄关自动开门；走进门洞继续向前 → 出门去街道
       const nearDoor = st.x > -3.25 && st.x < -1.95 && st.z > 1.75;
       try { if (window.__V5Room.door) window.__V5Room.setDoor(nearDoor); } catch (e) {}
-      if (st.x > -3.08 && st.x < -2.12 && st.z > 2.82) { enterStreet(true); }
+      if (st.x > -3.08 && st.x < -2.12 && st.z > 3.34) { enterStreet(true); }
     }
   }
   function tick(dt) {

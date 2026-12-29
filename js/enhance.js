@@ -1165,9 +1165,9 @@
   function applyPhysics(av, dt) {
     if (!av.body || !av.body.bones) return;
     dt = Math.min(0.05, Math.max(0.004, dt || 0.016));
-    let phys = { chest: true, hip: true, penis: true, hair: true, cloth: true };
+    let phys = { chest: false, hip: false, penis: false, hair: false, cloth: false };
     try { const st = window.__ling && window.__ling.state(); if (st && st.look && st.look.phys) phys = st.look.phys; } catch (e) {}
-    const on = (k) => phys[k] !== false;
+    const on = (k) => phys[k] === true;
     const mv = window.__move21 && window.__move21.state;
     const ph = av.__phys || (av.__phys = { t: 0, walk: 0 });
     ph.t += dt;
@@ -1468,8 +1468,8 @@
       if (t.hasAttribute('data-phys')) {
         const k = t.dataset.phys;
         st.look.phys = Object.assign({ chest: true, hip: true, penis: true, hair: true, cloth: true }, st.look.phys || {});
-        st.look.phys[k] = st.look.phys[k] === false;
-        if (k === 'hair' && st.look.phys[k] === false) restoreHairPhys(av);
+        st.look.phys[k] = st.look.phys[k] !== true;
+        if (k === 'hair' && st.look.phys[k] !== true) restoreHairPhys(av);
         L.save(); L.rerender(); return;
       }
       if (t.hasAttribute('data-edit-item')) {

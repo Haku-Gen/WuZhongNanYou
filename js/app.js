@@ -67,7 +67,7 @@
       fine: {},
       penisHard: false,
       linkPubic: true,
-      phys: { chest: true, hip: true, penis: true, hair: true, cloth: true },
+      phys: { chest: false, hip: false, penis: false, hair: false, cloth: false },
       itemEdit: {}
     },
     lookSlots: [
@@ -860,9 +860,9 @@
       h += pcRow('nipple', '乳头颜色', '#e8c4b8');
       h += '<p class="hint">顶点色叠加在皮肤贴图上：默认与肤色相同；单独把龟头调成粉色 / 紫红、乳头调深、阴茎比皮肤略深，都只会影响该区域，不影响全身。</p></div>';
       h += '<p class="hint">所有体型与私处滑杆都会同步到官方衣装骨架；穿长裤时私处自动收进裤内，穿内裤时保留内裤的鼓起轮廓。</p>';
-      const ph = Object.assign({ chest: true, hip: true, penis: true, hair: true, cloth: true }, look.phys || {});
+      const ph = Object.assign({ chest: false, hip: false, penis: false, hair: false, cloth: false }, look.phys || {});
       h += '<div class="sec"><div class="sec-title">物理效果 <span>开关即时生效 · 走路时随动作摆动</span></div>';
-      const phRow = (k, label, desc) => '<div class="row"><label>' + label + '</label><div class="grow"><button class="chip ' + (ph[k] !== false ? 'on active' : '') + '" data-phys="' + k + '">' + (ph[k] !== false ? '开' : '关') + ' · ' + desc + '</button></div></div>';
+      const phRow = (k, label, desc) => '<div class="row"><label>' + label + '</label><div class="grow"><button class="chip ' + (ph[k] === true ? 'on active' : '') + '" data-phys="' + k + '">' + (ph[k] === true ? '开' : '关') + ' · ' + desc + '</button></div></div>';
       h += sliderHtml('data-shape="chestJiggle"', '胸部抖动强度', gv('chestJiggle'), 0, 1, 0.01);
       h += sliderHtml('data-shape="hipJiggle"', '臀部抖动强度', gv('hipJiggle'), 0, 1, 0.01);
       h += sliderHtml('data-shape="penisJiggle"', '私处摆动强度', gv('penisJiggle'), 0, 1, 0.01);
@@ -2605,7 +2605,7 @@
   }
 
   /* ---------------- 游戏内更新（应用内下载 + 自动安装） ---------------- */
-  const APP_VER='8.0.0';
+  const APP_VER='1.0.0';
   const UPDATE_REPO = 'Haku-Gen/WuZhongNanYou';
   const updateState = { tag: '', version: '', url: '', downloading: false, done: false, size: 0 };
   function verParts(v) { return String(v || '').replace(/^v/i, '').split(/[^0-9]+/).filter(Boolean).map(Number); }

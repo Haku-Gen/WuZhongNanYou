@@ -13,6 +13,7 @@
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const texLoader=new T.TextureLoader();
   const V7U='models/v7/tex/';
+  const V1U='models/official/tex/';
   const V7={};
   function v7tex(name, rx, ry){
     const key=name+'|'+rx+'|'+ry;
@@ -24,7 +25,7 @@
   }
   function v7alpha(name){
     if(V7[name]) return V7[name];
-    const t=texLoader.load(V7U+name, function(x){ x.encoding=T.sRGBEncoding; x.anisotropy=8; });
+    const t=texLoader.load((name.indexOf('v1_')===0?V1U:V7U)+name, function(x){ x.encoding=T.sRGBEncoding; x.anisotropy=8; });
     t.encoding=T.sRGBEncoding; t.anisotropy=8; t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
     t.onUpdate=function(){ try{ t.image && (t.image.premultiplyAlpha=false); }catch(e){} };
     V7[name]=t; return t;
@@ -297,7 +298,7 @@
   const pvase=M(0xcfc4b4,.55,.02); cyl(.07,.1,.24,pvase,0,.71,-1.1,0,0,0,24,null,consoleG);
   // v7：高清透明底小枝绿植（seedream 5.5 生成、已去白边）
   (function(){
-    const pm=new T.MeshStandardMaterial({map:v7alpha('twig_leaf.png'),roughness:.82,alphaTest:.32,side:T.DoubleSide,transparent:false});
+    const pm=new T.MeshStandardMaterial({map:v7alpha('v1_pine_leaf.png'),roughness:.82,alphaTest:.32,side:T.DoubleSide,transparent:false});
     const geo=new T.PlaneGeometry(.46,.70);
     for(let i=0;i<2;i++){
       const pl=new T.Mesh(geo,pm); pl.position.set(-.02,.995,-1.05); pl.rotation.set(0.06,.75+i*Math.PI/2,0.04); pl.userData.__v7Sway={type:'leaf',baseAngleX:pl.rotation.x,baseAngleZ:pl.rotation.z,phase:i*1.7,amp:.010}; consoleG.add(pl);
@@ -311,7 +312,7 @@
     const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(scale); root.add(g);
     const potM=M(0xcac1b2,.55,.02), soilM=M(0x2a2119,.95);
     cyl(.25,.2,.42,potM,0,.21,0,0,0,0,28,null,g); cyl(.225,.225,.02,soilM,0,.425,0,0,0,0,24,null,g);
-    const pm=new T.MeshStandardMaterial({map:v7alpha('fiddle_leaf.png'),roughness:.86,alphaTest:.34,side:T.DoubleSide,transparent:false});
+    const pm=new T.MeshStandardMaterial({map:v7alpha('v1_bush_leaf.png'),roughness:.86,alphaTest:.34,side:T.DoubleSide,transparent:false});
     const geo=new T.PlaneGeometry(1.28,1.96);
     for(let i=0;i<3;i++){
       const pl=new T.Mesh(geo,pm); pl.position.set(0,.44+.98,0); pl.rotation.y=i*Math.PI/3+0.2; pl.castShadow=true; pl.receiveShadow=false;

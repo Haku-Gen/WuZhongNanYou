@@ -14,16 +14,16 @@
   const KEY = 'v8_quality_v2';
   const TIER_ORDER = ['ultra', 'high', 'balanced', 'lite', 'minimal'];
   const TIERS = {
-    ultra:    { label: '极致', sub: '原生画质',   scale: 1.00, shadow: true,  shadowRes: 2048, aniso: 16, aa: true,  tex: 2, post: true,  fx: true,  veg: 2, dist: 70, model: 'ultra',    phys: true,  gloss: false },
-    high:     { label: '高清', sub: '细节清晰',   scale: 0.92, shadow: true,  shadowRes: 1536, aniso: 8,  aa: true,  tex: 2, post: true,  fx: true,  veg: 2, dist: 55, model: 'hd',       phys: true,  gloss: false },
-    balanced: { label: '均衡', sub: '日常推荐',   scale: 0.82, shadow: true,  shadowRes: 1024, aniso: 4,  aa: true,  tex: 1, post: true,  fx: true,  veg: 1, dist: 40, model: 'balanced', phys: true,  gloss: false },
-    lite:     { label: '轻量', sub: '流畅优先',   scale: 0.70, shadow: false, shadowRes: 512,  aniso: 2,  aa: false, tex: 1, post: false, fx: false, veg: 1, dist: 26, model: 'simple',   phys: true,  gloss: false },
+    ultra:    { label: '极致', sub: '原生画质',   scale: 1.00, shadow: true,  shadowRes: 2048, aniso: 16, aa: true,  tex: 2, post: true,  fx: true,  veg: 2, dist: 70, model: 'ultra',    phys: false,  gloss: false },
+    high:     { label: '高清', sub: '细节清晰',   scale: 0.92, shadow: true,  shadowRes: 1536, aniso: 8,  aa: true,  tex: 2, post: true,  fx: true,  veg: 2, dist: 55, model: 'hd',       phys: false,  gloss: false },
+    balanced: { label: '均衡', sub: '日常推荐',   scale: 0.82, shadow: true,  shadowRes: 1024, aniso: 4,  aa: true,  tex: 1, post: true,  fx: true,  veg: 1, dist: 40, model: 'balanced', phys: false,  gloss: false },
+    lite:     { label: '轻量', sub: '流畅优先',   scale: 0.70, shadow: false, shadowRes: 512,  aniso: 2,  aa: false, tex: 1, post: false, fx: false, veg: 1, dist: 26, model: 'simple',   phys: false,  gloss: false },
     minimal:  { label: '极简', sub: '保底运行',   scale: 0.60, shadow: false, shadowRes: 512,  aniso: 1,  aa: false, tex: 0, post: false, fx: false, veg: 0, dist: 15, model: 'saver',    phys: false, gloss: false }
   };
   const DEF = {
     auto: true, tier: 'ultra', resScale: 1.0, fpsCap: 0, vsync: true, aa: true, shadows: true, shadowRes: 2048,
     tex: 2, post: true, effects: true, veg: 2, viewDist: 70, brightness: 100, volume: 70,
-    modelPrecision: 'ultra', physics: true, gloss: false, fallback1: false, fallback2: false
+    modelPrecision: 'ultra', physics: false, gloss: false, fallback1: false, fallback2: false
   };
   const Q = Object.assign({}, DEF);
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && typeof d === 'object') Object.assign(Q, d); } catch (e) {}

@@ -6,9 +6,10 @@
   'use strict';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const avOf = () => (global.__ling && global.__ling.AV) || null;
-  const st = { x: 0, z: 0, jx: 0, jz: 0, keys: {}, yaw: 0, open: false, bound: false, moving: false, speed: 0 };
+  const st = { x: 0, z: 0, y: 0, jx: 0, jz: 0, keys: {}, ext: { fwd: false, back: false, left: false, right: false, run: false }, yaw: 0, open: false, bound: false, moving: false, speed: 0 };
   const LIMIT_X = 0.62, LIMIT_Z_BACK = -0.52, LIMIT_Z_FRONT = 0.42;
   const roomCtl = () => {
+    if (global.__V1School && global.__V1School.active && global.__V1School.canWalk) return global.__V1School;
     if (global.__V8Street && global.__V8Street.active && global.__V8Street.canWalk) return global.__V8Street;
     if (global.__V5Room && global.__V5Room.active && global.__V5Room.canWalk) return global.__V5Room;
     return null;
@@ -19,7 +20,7 @@
   function apply() {
     const av = avOf();
     if (!av || !av.groupOffset) return;
-    av.groupOffset.set(st.x, 0, st.z);
+    av.groupOffset.set(st.x, st.y || 0, st.z);
     av.groupYaw = st.yaw;
     const lab = document.getElementById('movePos');
     if (lab) {
@@ -28,7 +29,7 @@
     }
   }
   function reset() {
-    st.x = 0; st.z = 0; st.jx = 0; st.jz = 0; st.yaw = 0; st.moving = false; st.speed = 0;
+    st.x = 0; st.z = 0; st.y = 0; st.jx = 0; st.jz = 0; st.yaw = 0; st.moving = false; st.speed = 0;
     const knob = document.getElementById('moveKnob');
     if (knob) knob.style.transform = 'translate(-50%,-50%)';
     apply();
@@ -40,14 +41,16 @@
     if (pad) pad.classList.toggle('open', st.open);
     if (fab) fab.classList.toggle('on', st.open);
     document.body.classList.toggle('move-open', st.open);
+    try { localStorage.setItem('v1_stick_on', st.open ? '1' : '0'); } catch (e) {}
   }
   function tick(dt) {
     let ix = st.jx, iz = st.jz;
     const k = st.keys;
-    if (k.a || k.ArrowLeft) ix -= 1;
-    if (k.d || k.ArrowRight) ix += 1;
-    if (k.w || k.ArrowUp) iz -= 1;
-    if (k.s || k.ArrowDown) iz += 1;
+    if (k.a || k.ArrowLeft || (st.ext && st.ext.left)) ix -= 1;
+    if (k.d || k.ArrowRight || (st.ext && st.ext.right)) ix += 1;
+    if (k.w || k.ArrowUp || (st.ext && st.ext.fwd)) iz -= 1;
+    if (k.s || k.ArrowDown || (st.ext && st.ext.back)) iz += 1;
+    let extRun = !!(st.ext && st.ext.run);
     const moving = !!(ix || iz);
     if (moving) {
       const avNow = avOf();
@@ -65,15 +68,18 @@
         dx = rx * ix + fx * (-iz);
         dz = rz * ix + fz * (-iz);
         const l2 = Math.hypot(dx, dz) || 1; dx /= l2; dz /= l2;
-        const run = !!(k.Shift || k.shift);
-        const sp = run ? 2.15 : 1.05;
+        const run = !!(k.Shift || k.shift || extRun);
+        const sp = run ? 2.95 : 1.7;
         const nx = st.x + dx * sp * dt, nz = st.z + dz * sp * dt;
         const ctl = roomCtl();
-        if (ctl && ctl.canWalk(nx, st.z)) st.x = nx;
-        if (ctl && ctl.canWalk(st.x, nz)) st.z = nz;
+        if (ctl && ctl.canWalk(nx, st.z, st.y)) st.x = nx;
+        if (ctl && ctl.canWalk(st.x, nz, st.y)) st.z = nz;
         const bl = (ctl && ctl.bounds) || LIM;
         st.x = clamp(st.x, bl.minX != null ? bl.minX + .15 : LIM.x0, bl.maxX != null ? bl.maxX - .15 : LIM.x1);
         st.z = clamp(st.z, bl.minZ != null ? bl.minZ + .15 : LIM.z0, bl.maxZ != null ? bl.maxZ - .15 : LIM.z1);
+        const wantY = ctl && ctl.yAt ? ctl.yAt(st.x, st.z, st.y) : 0;
+        st.y += (wantY - st.y) * Math.min(1, dt * 14);
+        if (Math.abs(wantY - st.y) < 0.002) st.y = wantY;
         const want = Math.atan2(dx, dz);
         let d = want - st.yaw;
         while (d > Math.PI) d -= Math.PI * 2;
@@ -158,17 +164,19 @@
     };
     global.requestAnimationFrame(loop);
     apply();
+    try { if (localStorage.getItem('v1_stick_on') !== '0') setPad(true); } catch (e) { try { setPad(true); } catch (e2) {} }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();
   global.__move21 = {
     state: st, reset, setPad, toggle: () => setPad(!st.open), isRoom: roomOn,
-    set: (x, z) => {
+    set: (x, z, yIn) => {
       const ctl2 = roomCtl(); const bl2 = (ctl2 && ctl2.bounds) || { minX: LIM.x0, maxX: LIM.x1, minZ: LIM.z0, maxZ: LIM.z1 };
       if (roomOn()) {
         const ax0 = bl2.minX != null ? bl2.minX : bl2.x0, ax1 = bl2.maxX != null ? bl2.maxX : bl2.x1;
         const az0 = bl2.minZ != null ? bl2.minZ : bl2.z0, az1 = bl2.maxZ != null ? bl2.maxZ : bl2.z1;
         st.x = clamp(+x || 0, ax0 + .15, ax1 - .15); st.z = clamp(+z || 0, az0 + .15, az1 - .15);
+        const ctl3 = roomCtl(); st.y = (yIn != null) ? yIn : (ctl3 && ctl3.yAt ? ctl3.yAt(st.x, st.z, 0) : 0);
       }
       else { st.x = clamp(+x || 0, -LIMIT_X, LIMIT_X); st.z = clamp(+z || 0, LIMIT_Z_BACK, LIMIT_Z_FRONT); }
       apply();
