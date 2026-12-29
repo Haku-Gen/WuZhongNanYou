@@ -277,39 +277,39 @@
   const CSS = `
   #v8QualityBlock{padding:2px 0 8px}
   #v8QualityBlock .v8q-live{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);border-radius:14px;padding:10px 12px;margin-bottom:10px}
-  #v8QualityBlock .v8q-live-top{display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc8e3}
-  #v8QualityBlock .v8q-live-top b{color:#fff;font-variant-numeric:tabular-nums}
-  #v8QualityBlock .v8q-live-top i{margin-left:auto;font-style:normal;font-size:10.5px;color:#c3b3ff;background:rgba(140,110,255,.16);padding:2px 8px;border-radius:999px}
+  #v8QualityBlock .v8q-live-top{display:flex;align-items:center;gap:8px;font-size:11px;color:#d9cbb2}
+  #v8QualityBlock .v8q-live-top b{color:#fff8ea;font-variant-numeric:tabular-nums}
+  #v8QualityBlock .v8q-live-top i{margin-left:auto;font-style:normal;font-size:10.5px;color:#ecd2a2;background:rgba(197,154,96,.20);padding:2px 8px;border-radius:999px}
   #v8QualityBlock .v8q-load-row{display:flex;align-items:center;gap:8px;margin-top:8px}
   #v8QualityBlock .v8q-load-track{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
   #v8QualityBlock .v8q-load-track i{display:block;height:100%;width:0%;border-radius:999px;transition:width .35s ease,background .35s ease}
   #v8QualityBlock .v8q-load-row b{font-size:11px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
   #v8QualityBlock .v8q-load-row em{font-size:10.5px;font-style:normal;min-width:74px;text-align:right}
   #v8QualityBlock .v8q-sec{margin:10px 0 0}
-  #v8QualityBlock .v8q-sec-t{font-size:11px;font-weight:700;color:#e7e0fb;letter-spacing:.02em;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
-  #v8QualityBlock .v8q-sec-t span{font-weight:400;font-size:10px;color:#8d86a8}
+  #v8QualityBlock .v8q-sec-t{font-size:11px;font-weight:700;color:#f0e4cc;letter-spacing:.02em;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+  #v8QualityBlock .v8q-sec-t span{font-weight:400;font-size:10px;color:#a99a82}
   #v8QualityBlock .v8q-card{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);border-radius:12px;padding:8px 10px}
   #v8QualityBlock .v8q-tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-  #v8QualityBlock .v8q-tier{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:10px;padding:6px 2px;text-align:center;cursor:pointer;color:#ded8f0}
+  #v8QualityBlock .v8q-tier{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:10px;padding:6px 2px;text-align:center;cursor:pointer;color:#e5d7bd}
   #v8QualityBlock .v8q-tier b{display:block;font-size:11px;font-weight:700}
   #v8QualityBlock .v8q-tier em{display:block;font-style:normal;font-size:8.5px;opacity:.55;margin-top:2px;white-space:nowrap}
-  #v8QualityBlock .v8q-tier.on{background:linear-gradient(140deg,#7357e6,#a489ff);border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(120,90,255,.35)}
-  #v8QualityBlock .v8q-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:11.5px;color:#d9d3ea}
-  #v8QualityBlock .v8q-row em{display:block;font-style:normal;font-size:9.5px;color:#8a83a3;margin-top:1px}
-  #v8QualityBlock .v8q-row input[type=range]{width:46%;accent-color:#a58bff}
-  #v8QualityBlock .v8q-row b.v{min-width:42px;text-align:right;font-size:10.5px;color:#cbbdff;font-variant-numeric:tabular-nums}
+  #v8QualityBlock .v8q-tier.on{background:linear-gradient(135deg,#c39a62,#e7c896);border-color:transparent;color:#2a1c0b;box-shadow:0 4px 14px rgba(110,78,34,.35)}
+  #v8QualityBlock .v8q-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:11.5px;color:#ddcfb6}
+  #v8QualityBlock .v8q-row em{display:block;font-style:normal;font-size:9.5px;color:#a99a82;margin-top:1px}
+  #v8QualityBlock .v8q-row input[type=range]{width:46%;accent-color:#d9b477}
+  #v8QualityBlock .v8q-row b.v{min-width:42px;text-align:right;font-size:10.5px;color:#e7c993;font-variant-numeric:tabular-nums}
   #v8QualityBlock .v8q-chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-  #v8QualityBlock .v8q-chip{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:8px;padding:4px 8px;font-size:10px;color:#cfc9e2;cursor:pointer}
-  #v8QualityBlock .v8q-chip.on{background:rgba(140,110,255,.32);border-color:rgba(170,145,255,.65);color:#fff}
+  #v8QualityBlock .v8q-chip{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:8px;padding:4px 8px;font-size:10px;color:#e2d4bb;cursor:pointer}
+  #v8QualityBlock .v8q-chip.on{background:rgba(197,154,96,.36);border-color:rgba(236,204,150,.7);color:#fff8ea}
   #v8QualityBlock .v8q-sw{width:38px;height:21px;border-radius:999px;background:rgba(255,255,255,.14);border:0;position:relative;cursor:pointer;flex:0 0 auto}
   #v8QualityBlock .v8q-sw:after{content:'';position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .18s ease}
-  #v8QualityBlock .v8q-sw.on{background:linear-gradient(90deg,#7357e6,#a489ff)}
+  #v8QualityBlock .v8q-sw.on{background:linear-gradient(90deg,#c39a62,#e7c896)}
   #v8QualityBlock .v8q-sw.on:after{left:19px}
-  #v8QualityBlock .v8q-note{font-size:10px;line-height:1.6;color:#87809f;margin:7px 2px 0}
+  #v8QualityBlock .v8q-note{font-size:10px;line-height:1.6;color:#a99a82;margin:7px 2px 0}
   #v8QualityBlock .v8q-btns{display:flex;gap:6px;margin-top:8px}
-  #v8QualityBlock .v8q-btn{flex:1;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#e8e2fa;border-radius:10px;padding:7px 4px;font-size:10.5px;font-weight:600;cursor:pointer}
-  #v8QualityBlock .v8q-btn:hover{background:rgba(140,110,255,.26)}
-  #v8QualityBlock .v8q-badge{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:5px;background:rgba(140,110,255,.25);color:#cdbcff;font-size:9px;font-weight:600}
+  #v8QualityBlock .v8q-btn{flex:1;border:1px solid rgba(255,236,204,.14);background:rgba(255,242,216,.05);color:#f0e2c8;border-radius:10px;padding:7px 4px;font-size:10.5px;font-weight:600;cursor:pointer}
+  #v8QualityBlock .v8q-btn:hover{background:rgba(197,154,96,.24)}
+  #v8QualityBlock .v8q-badge{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:5px;background:rgba(197,154,96,.24);color:#ecd2a2;font-size:9px;font-weight:600}
   #v2VisualBody .v2-pane.v8q-on > *:not(#v8QualityBlock){display:none!important}
   `;
   let blockEl = null;
@@ -325,7 +325,7 @@
     const li = loadInfo();
     let h = `<div id="v8QualityBlock">
       <div class="v8q-live"><div class="v8q-live-top"><span>实时</span><b id="v8qFps">${fps > 0 ? Math.round(fps) + ' FPS' : '-- FPS'}</b><span>渲染倍率</span><b id="v8qRatio">${(window.__v8Ratio || 1).toFixed(2)}×</b><i id="v8qAutoState">${Q.fallback2 ? '兜底 LOD 模式' : Q.fallback1 ? '保底模式 · ' + TIERS[Q.tier].label : Q.auto ? '自动监测 · ' + TIERS[Q.tier].label : '手动 · ' + TIERS[Q.tier].label}</i></div>
-        <div class="v8q-load-row"><span style="font-size:10.5px;color:#a9a2c0">负载</span><div class="v8q-load-track"><i id="v8qLoadBar" style="width:${li.pct}%"></i></div><b id="v8qLoadPct">${fps > 0 ? li.pct + '%' : '--'}</b><em id="v8qLoadTip" style="color:${li.level === 0 ? '#7bf0a8' : li.level === 1 ? '#ffd97a' : '#ff8a8a'}">${fps === 0 ? '等待出帧…' : li.level === 0 ? '流畅' : li.level === 1 ? '一般 · 接近阈值' : '高负载 · 触发降配'}</em></div>
+        <div class="v8q-load-row"><span style="font-size:10.5px;color:#b9aa90">负载</span><div class="v8q-load-track"><i id="v8qLoadBar" style="width:${li.pct}%"></i></div><b id="v8qLoadPct">${fps > 0 ? li.pct + '%' : '--'}</b><em id="v8qLoadTip" style="color:${li.level === 0 ? '#7bf0a8' : li.level === 1 ? '#ffd97a' : '#ff8a8a'}">${fps === 0 ? '等待出帧…' : li.level === 0 ? '流畅' : li.level === 1 ? '一般 · 接近阈值' : '高负载 · 触发降配'}</em></div>
       </div>
       <div class="v8q-sec"><div class="v8q-sec-t">画质档位 v8 <span>自动降配按 极致 → 高清 → 均衡 → 轻量 → 极简 顺序检测</span></div>
         <div class="v8q-tiers">${TIER_ORDER.map((k) => `<button type="button" class="v8q-tier ${Q.tier === k ? 'on' : ''}" data-v8q-tier="${k}"><b>${TIERS[k].label}</b><em>${TIERS[k].sub}</em></button>`).join('')}</div>

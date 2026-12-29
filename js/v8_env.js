@@ -147,10 +147,21 @@
           // 街道：明亮日景 / 暖黄昏 / 夜景
           const hemi = lights.hemi, keyL = lights.key, fill = lights.fill, rim = lights.rim;
           const sunI = 0.05 + c.day * 1.45 * (1 - c.warm * 0.28);
-          if (keyL) { keyL.color.copy(c.sunCol); keyL.intensity = sunI; keyL.position.set(c.sunDir.x * 18, 4 + c.sunDir.y * 20, c.sunDir.z * 18); if (keyL.target) { keyL.target.position.set(0, 0, 9); keyL.target.updateMatrixWorld(); } }
-          if (hemi) { hemi.color.set(0x0b1024).lerp(new T.Color(0xbfe0ff), c.day).lerp(new T.Color(0xffc9a0), c.warm * 0.45); hemi.groundColor.set(0x151a22).lerp(new T.Color(0x8a8f72), c.day); hemi.intensity = 0.15 + c.day * 0.58; }
-          if (fill) fill.intensity = 0.035 + c.day * 0.10;
-          if (rim) rim.intensity = 0.03 + c.day * 0.14;
+          if (keyL) {
+            keyL.color.copy(c.sunCol); keyL.intensity = sunI * 0.92; keyL.position.set(c.sunDir.x * 24, 6 + c.sunDir.y * 26, 7 + c.sunDir.z * 24);
+            if (keyL.target) { keyL.target.position.set(0, 0, 8); keyL.target.updateMatrixWorld(); }
+            // 街道箱庭范围大：把太阳阴影相机展开到覆盖整条街，开启 2K 柔和阴影
+            keyL.castShadow = true;
+            try {
+              if (keyL.shadow.mapSize.x !== 2048) keyL.shadow.mapSize.set(2048, 2048);
+              const sc = keyL.shadow.camera; sc.left = -27; sc.right = 27; sc.top = 27; sc.bottom = -27; sc.near = 0.5; sc.far = 95;
+              keyL.shadow.bias = -0.0007; keyL.shadow.normalBias = 0.05; sc.updateProjectionMatrix();
+              if (keyL.shadow.map) { keyL.shadow.map.dispose(); keyL.shadow.map = null; }
+            } catch (e) {}
+          }
+          if (hemi) { hemi.color.set(0x0b1024).lerp(new T.Color(0xbfe0ff), c.day).lerp(new T.Color(0xffc9a0), c.warm * 0.45); hemi.groundColor.set(0x151a22).lerp(new T.Color(0x8a8f72), c.day); hemi.intensity = 0.13 + c.day * 0.40; }
+          if (fill) fill.intensity = 0.03 + c.day * 0.07;
+          if (rim) rim.intensity = 0.025 + c.day * 0.10;
         } else if (inRoom) {
           const hemi = lights.hemi, keyL = lights.key, fill = lights.fill, rim = lights.rim, warmL = lights.warm;
           // 房间内：白天窗外自然光（从 -x 窗口射入），夜晚靠室内暖光
@@ -209,26 +220,26 @@
 
   // ---------- 面板 UI ----------
   const CSS = `
-  #v8EnvBtn{position:absolute;right:14px;top:12px;z-index:34;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(18,16,26,.62);border:1px solid rgba(255,255,255,.16);color:#fff;font:600 12px/1 -apple-system,'PingFang SC',sans-serif;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);user-select:none}
-  #v8EnvBtn:hover{background:rgba(100,82,190,.62)}
+  #v8EnvBtn{position:absolute;right:14px;top:12px;z-index:34;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(24,18,11,.66);border:1px solid rgba(226,192,136,.28);color:#f5e9d2;font:600 12px/1 -apple-system,'PingFang SC',sans-serif;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);user-select:none}
+  #v8EnvBtn:hover{background:rgba(197,154,96,.42)}
   #v8EnvBtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #v8EnvBtn b{font-weight:700;font-variant-numeric:tabular-nums}
   #v8EnvBtn em{font-style:normal;opacity:.75;font-weight:500}
-  #v8EnvPanel{position:absolute;right:14px;top:52px;width:286px;max-height:72vh;overflow:auto;z-index:92;background:linear-gradient(165deg,rgba(29,25,43,.96),rgba(15,14,24,.97));border:1px solid rgba(170,145,255,.24);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.48);color:#efecf7;font:12px/1.5 -apple-system,'PingFang SC',sans-serif;display:none}
+  #v8EnvPanel{position:absolute;right:14px;top:52px;width:286px;max-height:72vh;overflow:auto;z-index:92;background:linear-gradient(165deg,rgba(40,31,20,.96),rgba(20,15,9,.97));border:1px solid rgba(226,192,136,.24);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.48);color:#f3e8d5;font:12px/1.5 -apple-system,'PingFang SC',sans-serif;display:none}
   #v8EnvPanel.open{display:block}
   #v8EnvPanel h3{margin:0 0 2px;font-size:14px;display:flex;align-items:center;justify-content:space-between}
   #v8EnvPanel h3 button{all:unset;cursor:pointer;opacity:.65;font-size:14px;padding:2px 6px}
   #v8EnvPanel p.sub{margin:0 0 10px;font-size:10.5px;opacity:.58}
   .v8e-row{display:flex;gap:6px;margin:8px 0}
-  .v8e-chip{flex:1;padding:7px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);color:#dcd6ef;font:600 11px/1 inherit;cursor:pointer}
-  .v8e-chip.on{background:linear-gradient(140deg,#7f66e8,#a58bff);border-color:transparent;color:#fff}
+  .v8e-chip{flex:1;padding:7px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,242,216,.045);color:#e6d8bf;font:600 11px/1 inherit;cursor:pointer}
+  .v8e-chip.on{background:linear-gradient(135deg,#c39a62,#e7c896);border-color:transparent;color:#2a1c0b;font-weight:800}
   .v8e-card{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);border-radius:12px;padding:10px;margin-top:8px}
   .v8e-lab{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;opacity:.92}
-  .v8e-lab b{color:#cdbdff;font-variant-numeric:tabular-nums}
-  .v8e-sl{width:100%;accent-color:#a58bff;height:18px}
+  .v8e-lab b{color:#e7c993;font-variant-numeric:tabular-nums}
+  .v8e-sl{width:100%;accent-color:#d9b477;height:18px}
   .v8e-presets{display:flex;gap:6px;margin-top:8px}
   .v8e-presets button{flex:1;padding:8px 0;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font:600 11px inherit;cursor:pointer}
-  .v8e-presets button:hover{background:rgba(140,110,255,.35)}
+  .v8e-presets button:hover{background:rgba(197,154,96,.32)}
   .v8e-note{font-size:10px;line-height:1.55;opacity:.5;margin-top:8px}
   `;
   let panel = null, btn = null;

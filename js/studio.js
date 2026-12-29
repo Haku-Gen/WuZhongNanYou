@@ -859,7 +859,7 @@
       const off = document.createElement('canvas');
       off.width = W; off.height = H;
       const ctx = off.getContext('2d');
-      ctx.fillStyle = '#0b0b18'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1a1208'; ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = 'rgba(255,255,255,.07)';
       for (let i = 1; i < 8; i++) {
         ctx.beginPath(); ctx.moveTo(W * i / 8, 0); ctx.lineTo(W * i / 8, H); ctx.stroke();
@@ -932,13 +932,13 @@
       const ctx = cv.getContext('2d');
       const v = this.uvView || { scale: 1, tx: 0, ty: 0 };
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = '#0b0b18'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#1a1208'; ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.save();
       ctx.translate(v.tx, v.ty);
       ctx.scale(v.scale, v.scale);
       ctx.drawImage(this._uvOff, 0, 0);
       ctx.restore();
-      ctx.fillStyle = 'rgba(210,190,255,.55)';
+      ctx.fillStyle = 'rgba(243,229,200,.7)';
       ctx.font = '15px sans-serif'; ctx.textAlign = 'right';
       ctx.fillText(Math.round((v.scale || 1) * 100) + '% · 双指缩放/单指拖动', cv.width - 10, cv.height - 10);
     },

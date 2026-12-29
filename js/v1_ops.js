@@ -1,10 +1,10 @@
-/* js/v1_ops.js — v1.0 摇杆默认右下透明固定/跟随、工具栏紧凑、键鼠/手柄映射、界面自定义 */
+/* js/v1_ops.js — v1.0 摇杆默认左下透明固定/跟随、工具栏紧凑、键鼠/手柄映射、界面自定义 */
 (function () {
   'use strict';
   const API = window.__ling, av = API && API.AV;
   const $ = (id) => document.getElementById(id);
-  const LS_UI = 'v1_uicfg_v2', LS_KEY = 'v1_keymap_v2';
-  const D_CFG = { stickMode: 'fixed', stickOn: true, railOpacity: 92, railScale: 94, railShiftY: -26, railShiftX: 6, stickOpacity: 72, stickSize: 120, fabOpacity: 85 };
+  const LS_UI = 'v1_uicfg_v3', LS_KEY = 'v1_keymap_v2';
+  const D_CFG = { stickMode: 'fixed', stickOn: true, railOpacity: 92, railScale: 94, railShiftY: -6, railShiftX: 2, stickOpacity: 78, stickSize: 124, fabOpacity: 85 };
   const D_KEY = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', camL: 'KeyQ', camR: 'KeyE', camUp: 'KeyR', camDown: 'KeyF', zoomIn: 'Equal', zoomOut: 'Minus', resetCam: 'KeyC', toggleStick: 'KeyV' };
   const ACTS = [['fwd', '前进'], ['back', '后退'], ['left', '左移'], ['right', '右移'], ['run', '奔跑'], ['camL', '镜头左转'], ['camR', '镜头右转'], ['camUp', '镜头上仰'], ['camDown', '镜头下俯'], ['zoomIn', '镜头拉近'], ['zoomOut', '镜头拉远'], ['resetCam', '复位镜头'], ['toggleStick', '摇杆开/关']];
   let cfg = Object.assign({}, D_CFG), keymap = Object.assign({}, D_KEY);
@@ -19,31 +19,48 @@
   // ---------- CSS ----------
   const css = document.createElement('style'); css.id = 'v1OpsCss';
   css.textContent = `
-:root{--v1-rail-op:.92;--v1-rail-scale:.94;--v1-rail-shift-x:6px;--v1-rail-shift-y:-26px;--v1-stick-op:.72;--v1-stick-size:120px;--v1-fab-op:.85}
-body .rail{left:calc(8px + var(--safe-l) + var(--v1-rail-shift-x))!important;top:calc(50% + var(--v1-rail-shift-y))!important;transform:translateY(-50%) scale(var(--v1-rail-scale))!important;transform-origin:left center;max-height:min(58vh,calc(100dvh - 280px))!important;max-height:min(58vh,calc(var(--vh,700px) - 280px))!important;overflow-y:auto!important;background:rgba(12,14,22,calc(var(--v1-rail-op) * .62))!important;padding:3px!important;gap:2px!important;bottom:auto!important;scrollbar-width:none}
-body .rail .rail-btn{height:33px!important;width:43px!important;font-size:8px!important;border-radius:10px!important;gap:1px!important;flex:none}
+:root{--v1-rail-op:.92;--v1-rail-scale:.94;--v1-rail-shift-x:2px;--v1-rail-shift-y:-6px;--v1-stick-op:.78;--v1-stick-size:124px;--v1-fab-op:.85}
+body .rail{left:calc(10px + var(--safe-l) + var(--v1-rail-shift-x))!important;top:calc(72px + var(--safe-t) + var(--v1-rail-shift-y))!important;transform:scale(var(--v1-rail-scale))!important;transform-origin:left top;max-height:min(49vh,calc(100dvh - 400px))!important;max-height:min(49vh,calc(var(--vh,700px) - 400px))!important;overflow-y:auto!important;background:rgba(22,16,10,calc(var(--v1-rail-op) * .62))!important;border:1px solid rgba(226,196,142,.14)!important;padding:3px!important;gap:2px!important;bottom:auto!important;scrollbar-width:none}
+body .rail .rail-btn{height:32px!important;width:43px!important;font-size:8px!important;border-radius:10px!important;gap:1px!important;flex:none}
 body .rail .rail-btn svg{width:14px!important;height:14px!important}
 body .rail .rail-toggle{min-height:20px!important;height:20px!important;flex:none}
-@media (max-width:430px){body .rail .rail-btn{height:30px!important;width:40px!important;font-size:7.5px!important}body .rail .rail-btn svg{width:13px!important;height:13px!important}body .rail{max-height:min(56vh,calc(100dvh - 260px))!important}}
+@media (max-width:430px){body .rail .rail-btn{height:29px!important;width:40px!important;font-size:7.5px!important}body .rail .rail-btn svg{width:13px!important;height:13px!important}body .rail{top:calc(64px + var(--safe-t) + var(--v1-rail-shift-y))!important;max-height:min(44vh,calc(100dvh - 372px))!important}}
 body .move-fab{display:none!important}
-body .move-pad{left:auto!important;right:calc(16px + var(--safe-r))!important;bottom:calc(66px + var(--safe-b))!important;width:auto!important;min-width:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:50%!important;z-index:34!important;pointer-events:none}
+body .move-pad{left:calc(18px + var(--safe-l))!important;right:auto!important;bottom:calc(22px + var(--safe-b))!important;width:auto!important;min-width:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:50%!important;z-index:36!important;pointer-events:none}
 body .move-pad.open{display:block!important}
 body .move-pad .mp-head,body .move-pad .mp-side{display:none!important}
 body .move-pad .mp-body{gap:0!important}
-body .move-pad .move-joy{flex:0 0 auto;width:var(--v1-stick-size)!important;height:var(--v1-stick-size)!important;opacity:var(--v1-stick-op)!important;background:radial-gradient(circle at 50% 45%,rgba(185,160,255,.16),rgba(255,255,255,.03) 64%,rgba(0,0,0,.18))!important;border:1.5px solid rgba(200,175,255,.36)!important;box-shadow:none!important;pointer-events:auto;backdrop-filter:none}
+body .move-pad .move-joy{flex:0 0 auto;width:var(--v1-stick-size)!important;height:var(--v1-stick-size)!important;opacity:var(--v1-stick-op)!important;background:radial-gradient(circle at 50% 45%,rgba(255,238,204,.20),rgba(255,255,255,.035) 62%,rgba(40,26,10,.22))!important;border:1.5px solid rgba(242,214,164,.52)!important;box-shadow:none!important;pointer-events:auto;backdrop-filter:none}
 body .move-pad .move-joy .move-arrows{display:none!important}
-body .move-pad .move-ring{inset:14%!important;border-color:rgba(205,180,255,.22)!important}
-body .move-pad .move-knob{width:38%!important;height:38%!important;background:radial-gradient(circle at 35% 30%,rgba(225,210,255,.92),rgba(150,118,240,.82) 70%,rgba(110,82,205,.8))!important;box-shadow:0 3px 12px rgba(0,0,0,.35)!important;opacity:.92}
-body.v1-follow .move-pad.open{position:fixed!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);display:none!important}
+body .move-pad .move-ring{inset:14%!important;border-color:rgba(247,226,188,.26)!important}
+body .move-pad .move-knob{width:38%!important;height:38%!important;background:radial-gradient(circle at 35% 30%,rgba(255,250,232,.96),rgba(230,196,138,.88) 68%,rgba(172,130,76,.86))!important;box-shadow:0 3px 12px rgba(30,18,6,.38)!important;opacity:.96}
+body.v1-follow .move-pad.open{position:fixed!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);display:none!important}
 body.v1-follow .move-pad.open.show{display:block!important}
-#v1FollowZone{position:fixed;right:0;bottom:0;width:48vw;height:62vh;z-index:31;display:none;touch-action:none}
+#v1FollowZone{position:fixed;left:0;bottom:0;width:52vw;height:62vh;z-index:31;display:none;touch-action:none}
 body.v1-follow #v1FollowZone{display:block}
-#v1OpsSec input[type=range]{width:44%;accent-color:#a58bff}
+#v1OpsSec input[type=range]{width:44%;accent-color:#d9b477}
 #v1OpsSec .v1k-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#v1OpsSec .v1k-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;border:1px solid rgba(255,255,255,.08);border-radius:8px;font-size:10.5px;color:#d9d3ea;background:rgba(255,255,255,.025)}
-#v1OpsSec .v1k-btn{min-width:56px;padding:3px 6px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e9e2ff;font-size:10px;cursor:pointer}
-#v1OpsSec .v1k-btn.listen{background:rgba(140,110,255,.4);border-color:rgba(190,165,255,.8);color:#fff}
-#v1OpsSec .v1-note{font-size:10px;line-height:1.6;color:#8f88aa;margin:6px 2px 0}
+#v1OpsSec .v1k-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;border:1px solid rgba(255,240,214,.09);border-radius:8px;font-size:10.5px;color:#ddcfb4;background:rgba(255,244,225,.03)}
+#v1OpsSec .v1k-btn{min-width:56px;padding:3px 6px;border-radius:7px;border:1px solid rgba(255,236,205,.16);background:rgba(255,244,225,.05);color:#f1e2c6;font-size:10px;cursor:pointer}
+#v1OpsSec .v1k-btn.listen{background:rgba(197,154,96,.42);border-color:rgba(236,204,150,.85);color:#fff8ea}
+#v1OpsSec .v1-note{font-size:10px;line-height:1.6;color:#a99a82;margin:6px 2px 0}
+
+/* ---------- v1.1 全局 UI 统一为暖金 / 深棕（与主界面一致，不再使用紫色） ---------- */
+#v8QualityBlock .v8q-live-top i,#v8QualityBlock .v8q-badge{color:#ecd2a2!important;background:rgba(197,154,96,.22)!important}
+#v8QualityBlock .v8q-tier.on,#v8QualityBlock .v8q-sw.on{background:linear-gradient(135deg,#c39a62,#e7c896)!important;border-color:transparent!important;color:#2a1c0b!important;box-shadow:0 4px 14px rgba(110,78,34,.35)!important}
+#v8QualityBlock .v8q-tier.on b,#v8QualityBlock .v8q-tier.on em{color:#2a1c0b!important}
+#v8QualityBlock .v8q-row input[type=range]{accent-color:#d9b477!important}
+#v8QualityBlock .v8q-row b.v{color:#e7c993!important}
+#v8QualityBlock .v8q-chip.on{background:rgba(197,154,96,.34)!important;border-color:rgba(236,204,150,.7)!important;color:#fff8ea!important}
+#v8QualityBlock .v8q-sec-t{color:#f0e2c8!important}
+#v8QualityBlock .v8q-sec-t span{color:#a99a82!important}
+#v8QualityBlock .v8q-row{color:#dccdb4!important}
+#v8QualityBlock .v8q-live-top{color:#d2c2a8!important}
+#v8QualityBlock .v8q-card{border-color:rgba(255,236,204,.09)!important;background:rgba(255,242,216,.035)!important}
+#v8QualityBlock .v8q-tier{color:#e5d7bd!important}
+#v8QualityBlock .v8q-btn{color:#eedfc6!important}
+.v8q-sw.on:after{background:#fff8ea!important}
+#v8EnvPanel{background:linear-gradient(165deg,rgba(40,31,20,.96),rgba(22,16,10,.97))!important;border-color:rgba(226,192,136,.24)!important;color:#f0e4cf!important}
 `;
   document.head.appendChild(css);
 
@@ -58,7 +75,7 @@ body.v1-follow #v1FollowZone{display:block}
     r.setProperty('--v1-fab-op', (cfg.fabOpacity / 100).toFixed(2));
     document.body.classList.toggle('v1-follow', cfg.stickMode === 'follow');
     if (window.__move21) { const on = cfg.stickOn !== false; if (!!window.__move21.state.open !== on) { try { window.__move21.setPad(on); } catch (e) {} } }
-    const st = $('v1StickState'); if (st) st.textContent = cfg.stickOn === false ? '已关闭' : (cfg.stickMode === 'follow' ? '跟随手指（半透明）' : '固定右下（半透明）');
+    const st = $('v1StickState'); if (st) st.textContent = cfg.stickOn === false ? '已关闭' : (cfg.stickMode === 'follow' ? '跟随手指（半透明）' : '固定左下（半透明）');
   }
   applyUI();
 
@@ -151,9 +168,9 @@ body.v1-follow #v1FollowZone{display:block}
   function injectOps() {
     const blk = $('v8QualityBlock'); if (!blk || $('v1OpsSec')) return;
     const sec = document.createElement('div'); sec.className = 'v8q-sec'; sec.id = 'v1OpsSec';
-    sec.innerHTML = `<div class="v8q-sec-t">移动摇杆 <span>默认开启 · 右下角半透明固定</span></div><div class="v8q-card">
-      <div class="v8q-row"><span>移动摇杆<em id="v1StickState">固定右下（半透明）</em></span><button type="button" class="v8q-sw" id="v1StickSw" role="switch"></button></div>
-      <div class="v8q-row"><span>摇杆模式<em>固定：常驻右下 · 跟随：点右侧任意处浮现</em></span><div class="v8q-chips"><button type="button" class="v8q-chip" data-v1sm="fixed">固定</button><button type="button" class="v8q-chip" data-v1sm="follow">跟随</button></div></div>
+    sec.innerHTML = `<div class="v8q-sec-t">移动摇杆 <span>默认开启 · 左下角半透明固定</span></div><div class="v8q-card">
+      <div class="v8q-row"><span>移动摇杆<em id="v1StickState">固定左下（半透明）</em></span><button type="button" class="v8q-sw" id="v1StickSw" role="switch"></button></div>
+      <div class="v8q-row"><span>摇杆模式<em>固定：常驻左下 · 跟随：点左下任意处浮现</em></span><div class="v8q-chips"><button type="button" class="v8q-chip" data-v1sm="fixed">固定</button><button type="button" class="v8q-chip" data-v1sm="follow">跟随</button></div></div>
       ${sliderRow('stickOpacity', '摇杆不透明度', '20% ~ 100%', 20, 100, 1, (v) => v + '%')}
       ${sliderRow('stickSize', '摇杆大小', '90 ~ 170 px', 90, 170, 2, (v) => v + 'px')}
     </div></div>
@@ -182,7 +199,7 @@ body.v1-follow #v1FollowZone{display:block}
     const sw = $('v1StickSw'); if (sw) { const on = cfg.stickOn !== false; sw.classList.toggle('on', on); sw.setAttribute('aria-checked', String(on)); }
     sec.querySelectorAll('[data-v1sm]').forEach((b) => b.classList.toggle('on', b.dataset.v1sm === cfg.stickMode));
     for (const k of ['stickOpacity', 'stickSize', 'railOpacity', 'railScale', 'railShiftY', 'railShiftX']) { const r = sec.querySelector('[data-v1r="' + k + '"]'); const v = sec.querySelector('[data-v1rv="' + k + '"]'); if (r) r.value = cfg[k]; if (v) v.textContent = k === 'railShiftY' || k === 'railShiftX' || k === 'stickSize' ? cfg[k] + 'px' : cfg[k] + '%'; }
-    const st = $('v1StickState'); if (st) st.textContent = cfg.stickOn === false ? '已关闭' : (cfg.stickMode === 'follow' ? '跟随手指（半透明）' : '固定右下（半透明）');
+    const st = $('v1StickState'); if (st) st.textContent = cfg.stickOn === false ? '已关闭' : (cfg.stickMode === 'follow' ? '跟随手指（半透明）' : '固定左下（半透明）');
     renderKeyUI();
   }
   setInterval(() => { try { injectOps(); } catch (e) {} }, 700);

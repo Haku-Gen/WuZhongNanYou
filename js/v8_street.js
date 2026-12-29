@@ -13,6 +13,7 @@
   const LOAD = new T.TextureLoader();
   const V7 = 'models/v7/tex/';
   const V1U = 'models/official/tex/';
+  const AK = window.__V11Art;
   function tex1(name, rx, ry) { const t = LOAD.load(V1U + name, (x) => { x.encoding = T.sRGBEncoding; x.anisotropy = 8; x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(rx || 1, ry || 1); }); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); return t; }
   const sakuraLeafTex = tex1('v1_sakura_leaf.png');
   const pineLeafTex = tex1('v1_pine_leaf.png');
@@ -55,10 +56,7 @@
     x.fillStyle = '#9d9a91'; x.fillRect(0, 0, w, h);
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const ox = (r % 2) * 32; x.fillStyle = `hsl(40,${rnd(5, 12)}%,${rnd(54, 68)}%)`; x.fillRect(ox + c * 64 + 2, r * 64 + 2, 60, 60); x.fillStyle = 'rgba(60,55,45,.35)'; x.fillRect(ox + c * 64, r * 64 + 60, 64, 4); }
   }, 3, 6);
-  const grassTex = canvasTex(512, 512, (x, w, h) => {
-    x.fillStyle = '#69984f'; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 18000; i++) { const g = rnd(95, 160), r = rnd(45, 95), b = rnd(35, 70); x.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${rnd(.15, .5)})`; x.fillRect(Math.random() * w, Math.random() * h, 1.4, rnd(3, 7)); }
-  }, 8, 4);
+  const grassTex = AK ? AK.tex.grass : canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#69984f'; x.fillRect(0, 0, w, h); }, 8, 4);
   const blossomTex = canvasTex(256, 256, (x, w, h) => {
     x.fillStyle = '#e98fb2'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 700; i++) { const r = rnd(4, 15); x.fillStyle = Math.random() < .55 ? `rgba(255,${rnd(190, 235) | 0},${rnd(215, 245) | 0},${rnd(.25, .75)})` : `rgba(${rnd(190, 230) | 0},${rnd(95, 135) | 0},${rnd(140, 180) | 0},${rnd(.15, .45)})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, r, 0, 7); x.fill(); }
@@ -235,6 +233,39 @@
   const addRect = (x0, x1, z0, z1) => colliders.rects.push({ x0, x1, z0, z1 });
   let petals = null, petalData = null, streetLights = [], windowLights = [];
 
+  // ---------- 别墅外立面细节（v1.1：花箱 / 空调外机 / 门牌 / 壁灯 / 落水管） ----------
+  (function houseDetails() {
+    const fz = 3.78;
+    // 二层窗下花箱 + 花团贴图
+    const flT = canvasTex(256, 96, (x, w, h) => { x.fillStyle = '#6d8f58'; x.fillRect(0, 0, w, h); for (let i = 0; i < 150; i++) { x.fillStyle = ['#f3b3c8', '#fbe1e9', '#f1cf6a', '#e889a8', '#fff7f8', '#9ec27a'][i % 6]; x.beginPath(); x.arc(rnd(0, w), rnd(0, h), rnd(2.5, 5.5), 0, 7); x.fill(); } }, 1, 1);
+    const flM = new T.MeshStandardMaterial({ map: flT, roughness: .92 });
+    [[-2.35, 1.45], [.2, 1.75], [2.75, 1.45]].forEach((p) => {
+      box(p[1] - .08, .2, .26, woodM, p[0], 3.94, fz + .27, 0, 0, 0, houseExt);
+      box(p[1] - .18, .18, .22, flM, p[0], 4.1, fz + .28, 0, 0, 0, houseExt, false);
+    });
+    // 右墙空调外机 + 管线
+    box(.72, .5, .3, M(0xe4e1d8, .6, .12), 4.73, 2.55, 1.3, 0, 0, 0, houseExt);
+    box(.5, .34, .04, M(0x565d63, .6, .2), 4.9, 2.55, 1.3, 0, 0, 0, houseExt, false);
+    cyl(.02, .02, 1.6, M(0xe4e1d8, .6), 4.73, 3.5, 1.3, 0, 0, 0, 6, houseExt);
+    // 门旁木门牌「巳泷」
+    const plateT = canvasTex(128, 256, (x, w, h) => { x.fillStyle = '#5b3e28'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9a46a'; x.lineWidth = 8; x.strokeRect(8, 8, w - 16, h - 16); x.fillStyle = '#f6e3bd'; x.font = 'bold 86px "KaiTi",serif'; x.textAlign = 'center'; x.fillText('巳', w / 2, 108); x.fillText('泷', w / 2, 208); }, 1, 1);
+    box(.24, .46, .05, new T.MeshStandardMaterial({ map: plateT, roughness: .7 }), -3.42, 1.62, fz + .22, 0, 0, 0, houseExt);
+    // 门两侧和风壁灯（暖光）
+    [-2.6 - 1.10 / 2 - .34, -2.6 + 1.10 / 2 + .34].forEach((lx) => {
+      box(.12, .2, .1, blackM, lx, 2.05, fz + .24, 0, 0, 0, houseExt);
+      const gl = box(.08, .12, .06, new T.MeshStandardMaterial({ color: 0xfff2d2, emissive: 0xffc478, emissiveIntensity: .8, roughness: .4 }), lx, 2.03, fz + .3, 0, 0, 0, houseExt, false); gl.userData.__v8Emissive = true;
+      glowSprite(houseExt, lx, 2.03, fz + .36, .62, 0xffc27a);
+    });
+    // 门廊台阶旁盆栽（叶贴图卡片）
+    [-2.6 - 1.75, -2.6 + 1.75].forEach((px) => {
+      cyl(.2, .16, .32, stoneM, px, .16, fz + .82, 0, 0, 0, 12, houseExt);
+      for (let k = 0; k < 2; k++) { const m = new T.Mesh(new T.PlaneGeometry(1, 1), bushCardMat); m.position.set(px, .62, fz + .82); m.scale.set(.85, .72, 1); m.rotation.y = k * Math.PI / 2 + .4; m.castShadow = true; houseExt.add(m); }
+    });
+    // 人行道到院门的石板过渡
+    for (let i = 0; i < 3; i++) box(1.5, .04, .42, M(0xffffff, .86, 0, { map: stoneTex }), -2.6, .025, 7.55 + i * .38, 0, 0, 0, root, false);
+  })();
+
+
   function buildSakura(x, z, s, parent, opts) {
     const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s || 1); parent.add(g);
     const o = opts || {};
@@ -252,14 +283,15 @@
         m.scale.set(b[3] * (k ? 1.02 : 1), b[4], 1);
         m.rotation.y = i * 0.82 + k * 1.42 + rnd(-.25, .25);
         m.rotation.z = rnd(-.22, .22);
-        m.castShadow = false; m.receiveShadow = false;
+        m.castShadow = true; m.receiveShadow = false;
         g.add(m);
       }
     });
     [[0, 4.65, -.1, 1.35, .92, 1.2], [.55, 4.35, .3, .95, .72, .9]].forEach((b, i) => {
       const core = new T.Mesh(new T.IcosahedronGeometry(1, 1), i ? canopyCoreM2 : canopyCoreM);
-      core.position.set(b[0], b[1], b[2]); core.scale.set(b[3], b[4], b[5]); core.castShadow = false; g.add(core);
+      core.position.set(b[0], b[1], b[2]); core.scale.set(b[3], b[4], b[5]); core.castShadow = true; g.add(core);
     });
+    if (AK) AK.blobShadow(g, 3.6, 0, .03, 0, .30);
     if (!o.noCollide) addCircle(x, z, .62 * (s || 1));
     if (!o.noSway) g.userData.__v8Tree = { base: 0, phase: rnd(0, 6.28), amp: .008 };
     return g;
@@ -274,9 +306,10 @@
         const m = new T.Mesh(cardGeo, pineCardMat);
         m.position.set(0, t[0], 0); m.scale.set(t[1], t[2], 1);
         m.rotation.y = i * .7 + k * Math.PI / 2 + .2; m.rotation.z = rnd(-.08, .08);
-        m.castShadow = false; m.receiveShadow = false; g.add(m);
+        m.castShadow = true; m.receiveShadow = false; g.add(m);
       }
     });
+    if (AK) AK.blobShadow(g, 2.4, 0, .03, 0, .30);
     addCircle(x, z, .5 * (s || 1)); return g;
   }
   function buildLantern(x, z, parent, withLight) {
@@ -309,19 +342,13 @@
     const grass = new T.Mesh(new T.PlaneGeometry(44, 30), M(0xffffff, .96, 0, { map: grassTex })); grass.rotation.x = -Math.PI / 2; grass.position.set(0, -.03, 1.5); grass.receiveShadow = true; grass.name = 'v8_ground_grass'; root.add(grass);
     // 远景大地面：铺到地平线，避免神社/街道边缘露出天空底色断层
     (function(){ const t = grassTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); const big = new T.Mesh(new T.PlaneGeometry(260, 220), M(0x9fb88a, .98, 0, { map: t })); big.rotation.x = -Math.PI / 2; big.position.set(0, -.08, 28); big.name = 'v8_far_ground'; root.add(big); })();
-    // 远景箱庭背景（位于空气墙之外，营造“世界很大”的沉浸感）
+    // 远景箱庭背景（位于空气墙之外，营造“世界很大”的沉浸感；v1.1 重绘天空/远山/城镇/樱花林）
     (function(){
-      const pt = canvasTex(2048, 512, (x, w, h) => {
-        const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#74b6ef'); g.addColorStop(.36, '#bfe2fb'); g.addColorStop(.52, '#e9f5fc'); g.addColorStop(.535, '#a6cd8a'); g.addColorStop(1, '#7fae65'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-        for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(255,255,255,.62)'; const cx = Math.random() * w, cy = 36 + Math.random() * 150; for (let j = 0; j < 6; j++) { x.beginPath(); x.ellipse(cx + j * 32 - 80, cy + Math.sin(j * 1.3) * 10, 48, 22, 0, 0, 7); x.fill(); } }
-        x.fillStyle = 'rgba(124,162,190,.55)'; x.beginPath(); x.moveTo(0, 266); for (let i = 0; i <= 40; i++) x.lineTo(i * w / 40, 238 - Math.sin(i * 1.4) * 30 - Math.cos(i * .5) * 16); x.lineTo(w, 282); x.lineTo(0, 282); x.fill();
-        x.fillStyle = 'rgba(108,148,118,.5)'; x.beginPath(); x.moveTo(0, 280); for (let i = 0; i <= 48; i++) x.lineTo(i * w / 48, 264 - Math.sin(i * 2.1 + 1) * 18); x.lineTo(w, 300); x.lineTo(0, 300); x.fill();
-        for (let i = 0; i < 74; i++) { const cx = (i / 74) * w + (i % 4) * 7, cy = 282 + (i % 4) * 5, r = 18 + (i % 3) * 8; x.fillStyle = i % 3 === 0 ? 'rgba(255,214,228,.95)' : (i % 3 === 1 ? 'rgba(255,180,208,.94)' : 'rgba(150,192,125,.95)'); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); if (i % 3 !== 2) { x.fillStyle = 'rgba(255,232,242,.82)'; x.beginPath(); x.arc(cx - 6, cy - 6, r * .48, 0, 7); x.fill(); } }
-        for (let i = 0; i < 10; i++) { const hx = i * 210 + 70, hy = 300 + (i % 2) * 8; x.fillStyle = '#cbb89e'; x.fillRect(hx, hy, 92, 34); x.fillStyle = '#8b725a'; x.beginPath(); x.moveTo(hx - 8, hy); x.lineTo(hx + 46, hy - 24); x.lineTo(hx + 100, hy); x.fill(); }
-        x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, 340, w, 60);
-      }, 1, 1);
-      const m = new T.Mesh(new T.CylinderGeometry(46, 46, 24, 56, 1, true), new T.MeshBasicMaterial({ map: pt, side: T.BackSide, fog: false, toneMapped: false }));
-      m.position.set(0, 10.2, 12); m.name = 'v8_street_panorama'; root.add(m);
+      let pt;
+      if (AK && AK.worldPano) pt = AK.worldPano();
+      else pt = canvasTex(2048, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#74b6ef'); g.addColorStop(.5, '#e9f5fc'); g.addColorStop(.52, '#a6cd8a'); g.addColorStop(1, '#7fae65'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, 1, 1);
+      const m = new T.Mesh(new T.CylinderGeometry(46, 46, 26, 64, 1, true), new T.MeshBasicMaterial({ map: pt, side: T.BackSide, fog: false, toneMapped: true, depthWrite: false }));
+      m.position.set(0, 11.0, 12); m.name = 'v8_street_panorama'; m.renderOrder = -5; root.add(m);
     })();
     const walkMat = M(0xffffff, .86, 0, { map: pavingTex });
     // 近侧人行道（z 8.15..9.45）
@@ -503,6 +530,11 @@
     if (active) return;
     active = true;
     root.visible = true; houseExt.visible = true;
+    try {
+      const r = API.AV && API.AV.renderer;
+      if (r) { r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .96; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; }
+      if (av && av.scene) { av.scene.background = new T.Color(0x9fcdf2); if (!av.scene.fog) av.scene.fog = new T.Fog(0xdcebf7, 36, 96); }
+    } catch (e) {}
     if (window.__V8Env) __V8Env.apply(true);
   }
   function deactivate() {
