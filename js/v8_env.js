@@ -220,19 +220,19 @@
 
   // ---------- 面板 UI ----------
   const CSS = `
-  #v8EnvBtn{position:absolute;right:14px;top:12px;z-index:34;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(24,18,11,.66);border:1px solid rgba(226,192,136,.28);color:#f5e9d2;font:600 12px/1 -apple-system,'PingFang SC',sans-serif;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);user-select:none}
+  #v8EnvBtn{position:absolute;right:14px;top:12px;z-index:34;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(12,14,22,.66);border:1px solid rgba(228,196,143,.28);color:#f5e9d2;font:600 12px/1 -apple-system,'PingFang SC',sans-serif;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);user-select:none}
   #v8EnvBtn:hover{background:rgba(197,154,96,.42)}
   #v8EnvBtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #v8EnvBtn b{font-weight:700;font-variant-numeric:tabular-nums}
   #v8EnvBtn em{font-style:normal;opacity:.75;font-weight:500}
-  #v8EnvPanel{position:absolute;right:14px;top:52px;width:286px;max-height:72vh;overflow:auto;z-index:92;background:linear-gradient(165deg,rgba(40,31,20,.96),rgba(20,15,9,.97));border:1px solid rgba(226,192,136,.24);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.48);color:#f3e8d5;font:12px/1.5 -apple-system,'PingFang SC',sans-serif;display:none}
+  #v8EnvPanel{position:absolute;right:14px;top:52px;width:286px;max-height:72vh;overflow:auto;z-index:92;background:linear-gradient(165deg,rgba(22,25,38,.97),rgba(11,13,22,.98));border:1px solid rgba(228,196,143,.24);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.48);color:#f3e8d5;font:12px/1.5 -apple-system,'PingFang SC',sans-serif;display:none}
   #v8EnvPanel.open{display:block}
   #v8EnvPanel h3{margin:0 0 2px;font-size:14px;display:flex;align-items:center;justify-content:space-between}
   #v8EnvPanel h3 button{all:unset;cursor:pointer;opacity:.65;font-size:14px;padding:2px 6px}
   #v8EnvPanel p.sub{margin:0 0 10px;font-size:10.5px;opacity:.58}
   .v8e-row{display:flex;gap:6px;margin:8px 0}
   .v8e-chip{flex:1;padding:7px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,242,216,.045);color:#e6d8bf;font:600 11px/1 inherit;cursor:pointer}
-  .v8e-chip.on{background:linear-gradient(135deg,#c39a62,#e7c896);border-color:transparent;color:#2a1c0b;font-weight:800}
+  .v8e-chip.on{background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);border-color:transparent;color:#1a1408;font-weight:800}
   .v8e-card{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);border-radius:12px;padding:10px;margin-top:8px}
   .v8e-lab{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;opacity:.92}
   .v8e-lab b{color:#e7c993;font-variant-numeric:tabular-nums}

@@ -293,7 +293,7 @@
   #v8QualityBlock .v8q-tier{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:10px;padding:6px 2px;text-align:center;cursor:pointer;color:#e5d7bd}
   #v8QualityBlock .v8q-tier b{display:block;font-size:11px;font-weight:700}
   #v8QualityBlock .v8q-tier em{display:block;font-style:normal;font-size:8.5px;opacity:.55;margin-top:2px;white-space:nowrap}
-  #v8QualityBlock .v8q-tier.on{background:linear-gradient(135deg,#c39a62,#e7c896);border-color:transparent;color:#2a1c0b;box-shadow:0 4px 14px rgba(110,78,34,.35)}
+  #v8QualityBlock .v8q-tier.on{background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);border-color:transparent;color:#1a1408;box-shadow:0 4px 14px rgba(0,0,0,.35)}
   #v8QualityBlock .v8q-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:11.5px;color:#ddcfb6}
   #v8QualityBlock .v8q-row em{display:block;font-style:normal;font-size:9.5px;color:#a99a82;margin-top:1px}
   #v8QualityBlock .v8q-row input[type=range]{width:46%;accent-color:#d9b477}
@@ -303,7 +303,7 @@
   #v8QualityBlock .v8q-chip.on{background:rgba(197,154,96,.36);border-color:rgba(236,204,150,.7);color:#fff8ea}
   #v8QualityBlock .v8q-sw{width:38px;height:21px;border-radius:999px;background:rgba(255,255,255,.14);border:0;position:relative;cursor:pointer;flex:0 0 auto}
   #v8QualityBlock .v8q-sw:after{content:'';position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .18s ease}
-  #v8QualityBlock .v8q-sw.on{background:linear-gradient(90deg,#c39a62,#e7c896)}
+  #v8QualityBlock .v8q-sw.on{background:linear-gradient(90deg,#d2ab70,#f1d8a8)}
   #v8QualityBlock .v8q-sw.on:after{left:19px}
   #v8QualityBlock .v8q-note{font-size:10px;line-height:1.6;color:#a99a82;margin:7px 2px 0}
   #v8QualityBlock .v8q-btns{display:flex;gap:6px;margin-top:8px}

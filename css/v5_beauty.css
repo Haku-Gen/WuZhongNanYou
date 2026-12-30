@@ -7,7 +7,7 @@
 #studioPanel .sp-head .dot{position:absolute;right:22px;top:22px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
 #studioPanel .sp-tabs{display:flex;gap:6px;padding:9px 18px 2px}
 #studioPanel .sp-tabs button{flex:1;height:34px;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--dim);font-size:14px;letter-spacing:3px;cursor:pointer;font-family:inherit;transition:.18s}
-#studioPanel .sp-tabs button.on{color:#1b150c;background:linear-gradient(135deg,#e7c896,#c39a62);border-color:rgba(255,240,210,.35);font-weight:700}
+#studioPanel .sp-tabs button.on{color:#1a1408;background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);border-color:rgba(255,240,210,.35);font-weight:700}
 #studioPanel .sp-body{flex:1;overflow-y:auto;padding:4px 20px 10px;scrollbar-width:thin;scrollbar-color:rgba(201,160,106,.35) transparent}
 #studioPanel .sp-body::-webkit-scrollbar{width:5px}
 #studioPanel .sp-body::-webkit-scrollbar-thumb{background:rgba(201,160,106,.35);border-radius:4px}
@@ -22,7 +22,7 @@
 #studioPanel .chips{display:flex;flex-wrap:wrap;gap:7px}
 #studioPanel .chip{padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:#d9d0c0;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s;letter-spacing:.5px}
 #studioPanel .chip:hover{border-color:rgba(201,160,106,.6);color:#fff}
-#studioPanel .chip.on{background:linear-gradient(135deg,rgba(231,200,150,.95),rgba(195,154,98,.95));color:#1b150c;border-color:transparent;font-weight:700}
+#studioPanel .chip.on{background:linear-gradient(135deg,rgba(231,200,150,.95),rgba(195,154,98,.95));color:#1a1408;border-color:transparent;font-weight:700}
 #studioPanel .row{display:flex;align-items:center;gap:10px;margin-top:6px}
 #studioPanel .row label{width:54px;font-size:12.5px;color:#c8bfb0;flex:none}
 #studioPanel .row input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;flex:none}
@@ -37,7 +37,7 @@
 #studioPanel .btn{flex:1;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(201,160,106,.08);color:var(--gold2);font-size:12.5px;cursor:pointer;font-family:inherit;letter-spacing:1px;transition:.15s}
 #studioPanel .btn:hover{background:rgba(201,160,106,.18);border-color:rgba(201,160,106,.6)}
 #studioPanel .btn.danger{color:#e8a19a;border-color:rgba(200,110,100,.35);background:rgba(200,110,100,.06)}
-#studioPanel .btn.solid{background:linear-gradient(135deg,#e7c896,#c39a62);color:#1b150c;border:0;font-weight:700}
+#studioPanel .btn.solid{background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);color:#1a1408;border:0;font-weight:700}
 #studioPanel .hint{font-size:11px;line-height:1.55;color:var(--dim);margin-top:6px}
 #studioPanel .upzone{border:1px dashed rgba(201,160,106,.45);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;background:rgba(201,160,106,.04);cursor:pointer;transition:.15s}
 #studioPanel .upzone:hover{background:rgba(201,160,106,.09)}

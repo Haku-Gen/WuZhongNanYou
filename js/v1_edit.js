@@ -133,16 +133,16 @@ body.v1-edit #movePad,body.v1-edit .move-fab,body.v1-edit #moveFab,body.v1-edit 
 body.v1-edit .rail{opacity:.35}
 #v1EditLayer{position:fixed;inset:0;z-index:38;display:none;touch-action:none;cursor:grab}
 body.v1-edit #v1EditLayer{display:block}
-#v1EditHud{position:fixed;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw;padding:10px 14px;border-radius:16px;background:linear-gradient(165deg,rgba(40,31,20,.95),rgba(22,16,10,.96));border:1px solid rgba(226,192,136,.34);color:#f3e8d5;font:12px/1.4 -apple-system,"PingFang SC",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,200,.06)}
+#v1EditHud{position:fixed;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw;padding:10px 14px;border-radius:16px;background:linear-gradient(165deg,rgba(22,25,38,.97),rgba(11,13,22,.98));border:1px solid rgba(228,196,143,.34);color:#f3e8d5;font:12px/1.4 -apple-system,"PingFang SC",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,200,.06)}
 body.v1-edit #v1EditHud{display:flex}
 #v1EditHud select,#v1EditHud button{font:12px -apple-system,"PingFang SC",sans-serif;border-radius:9px;border:1px solid rgba(255,236,204,.16);background:rgba(255,242,218,.06);color:#f2e5cc;padding:7px 11px;cursor:pointer}
-#v1EditHud select{max-width:150px;background:#2b2014;color:#f3e7d1}
+#v1EditHud select{max-width:150px;background:#11131e;color:#f3e7d1}
 #v1EditHud button:hover{border-color:rgba(238,204,148,.5);background:rgba(255,240,208,.1)}
-#v1EditHud button.pri{background:linear-gradient(135deg,#c7a066,#e8cb96);border:0;color:#2a1c0b;font-weight:800}
+#v1EditHud button.pri{background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);border:0;color:#1a1408;font-weight:800}
 #v1EditHud .v1e-tip{width:100%;text-align:center;font-size:10.5px;color:#c2b093;margin-top:-2px}
-#v1ArtModal{position:fixed;inset:0;z-index:99998;display:none;align-items:center;justify-content:center;background:rgba(10,7,4,.68);backdrop-filter:blur(5px)}
+#v1ArtModal{position:fixed;inset:0;z-index:99998;display:none;align-items:center;justify-content:center;background:rgba(4,6,12,.68);backdrop-filter:blur(5px)}
 #v1ArtModal.on{display:flex}
-#v1ArtModal .v1a-box{width:min(380px,92vw);background:linear-gradient(165deg,#251c12,#17110a);border:1px solid rgba(226,192,136,.34);border-radius:18px;padding:20px 20px 18px;color:#f3e8d5;font:13px/1.55 -apple-system,"PingFang SC",sans-serif;box-shadow:0 22px 64px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,236,200,.07)}
+#v1ArtModal .v1a-box{width:min(380px,92vw);background:linear-gradient(165deg,rgba(22,25,38,.98),rgba(11,13,22,.99));border:1px solid rgba(228,196,143,.34);border-radius:18px;padding:20px 20px 18px;color:#f3e8d5;font:13px/1.55 -apple-system,"PingFang SC",sans-serif;box-shadow:0 22px 64px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,236,200,.07)}
 #v1ArtModal .v1a-head{display:flex;align-items:center;justify-content:space-between;font-size:16px;margin-bottom:6px;color:#f6ead4;letter-spacing:.02em}
 #v1ArtModal .v1a-head b{font-weight:700}
 #v1ArtModal .v1a-x{background:none;border:0;color:#c9b698;font-size:22px;cursor:pointer;line-height:1;width:28px;height:28px;border-radius:8px}
@@ -150,7 +150,7 @@ body.v1-edit #v1EditHud{display:flex}
 #v1ArtModal .v1a-tip{margin:0 0 12px;font-size:11.5px;color:#c2b093}
 #v1ArtModal .v1a-up{display:block;position:relative;margin-bottom:7px}
 #v1ArtModal .v1a-up input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-#v1ArtModal .v1a-up span{display:block;text-align:center;padding:11px;border-radius:11px;background:linear-gradient(135deg,#c39a62,#e7c896);color:#2a1c0b;font-weight:800;font-size:12.5px;letter-spacing:.02em;box-shadow:0 6px 18px rgba(80,55,22,.35)}
+#v1ArtModal .v1a-up span{display:block;text-align:center;padding:11px;border-radius:11px;background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);color:#1a1408;font-weight:800;font-size:12.5px;letter-spacing:.02em;box-shadow:0 6px 18px rgba(80,55,22,.35)}
 #v1ArtModal .v1a-up:active span{filter:brightness(.95)}
 #v1ArtModal .v1a-state{font-size:11px;color:#d9bd8b;margin-bottom:10px;text-align:center}
 #v1ArtModal .v1a-row{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:12px;color:#e6d7bd}
@@ -160,7 +160,7 @@ body.v1-edit #v1EditHud{display:flex}
 #v1ArtModal .v1a-btns{display:flex;gap:9px;margin-top:13px}
 #v1ArtModal .v1a-btns button{flex:1;padding:10px;border-radius:11px;border:0;font-weight:700;font-size:12.5px;cursor:pointer}
 #v1ArtModal .v1a-rm{background:rgba(255,240,214,.07);color:#e8d8bd;border:1px solid rgba(255,236,204,.16)!important}
-#v1ArtModal .v1a-ok{background:linear-gradient(135deg,#c39a62,#e7c896);color:#2a1c0b;font-weight:800}
+#v1ArtModal .v1a-ok{background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);color:#1a1408;font-weight:800}
 `; document.head.appendChild(st);
     const layer = document.createElement('div'); layer.id = 'v1EditLayer'; document.body.appendChild(layer);
     const hud = document.createElement('div'); hud.id = 'v1EditHud';
@@ -223,7 +223,7 @@ body.v1-edit #v1EditHud{display:flex}
     const st = window.__move21 && window.__move21.state; if (st) { av.target.set(st.x, 1.08 + (st.y || 0), st.z); }
     toastMini('已保存布局并退出陈设编辑');
   }
-  function toastMini(t) { try { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:99999;background:linear-gradient(165deg,rgba(40,31,20,.95),rgba(22,16,10,.96));color:#f3e8d5;padding:9px 16px;border-radius:12px;font:13px sans-serif;border:1px solid rgba(226,192,136,.34);box-shadow:0 10px 28px rgba(0,0,0,.4);pointer-events:none'; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); } catch (e) {} }
+  function toastMini(t) { try { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:99999;background:linear-gradient(165deg,rgba(22,25,38,.97),rgba(11,13,22,.98));color:#f3e8d5;padding:9px 16px;border-radius:12px;font:13px sans-serif;border:1px solid rgba(228,196,143,.34);box-shadow:0 10px 28px rgba(0,0,0,.4);pointer-events:none'; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); } catch (e) {} }
 
   // 场景面板中注入入口按钮
   function injectPanelBtns() {

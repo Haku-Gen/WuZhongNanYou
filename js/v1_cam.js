@@ -12,8 +12,8 @@
 
   const css = document.createElement('style'); css.id = 'v1CamCss';
   css.textContent = `
-#v1PersonBtn{position:fixed;right:calc(10px + var(--safe-r));top:calc(64px + var(--safe-t));z-index:58;display:flex;align-items:center;gap:6px;padding:7px 11px 7px 9px;border-radius:13px;background:linear-gradient(165deg,rgba(44,34,21,.92),rgba(24,17,10,.94));border:1px solid rgba(226,192,136,.30);color:#f3e7d0;font:11.5px/1 -apple-system,"PingFang SC",sans-serif;letter-spacing:.02em;box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,236,200,.07);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
-#v1PersonBtn svg{width:15px;height:15px;display:block;stroke:#e7c896;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#v1PersonBtn{position:fixed;right:calc(10px + var(--safe-r));top:calc(64px + var(--safe-t));z-index:58;display:flex;align-items:center;gap:6px;padding:7px 11px 7px 9px;border-radius:13px;background:linear-gradient(165deg,rgba(22,25,38,.92),rgba(11,13,22,.94));border:1px solid rgba(228,196,143,.30);color:#f3e7d0;font:11.5px/1 -apple-system,"PingFang SC",sans-serif;letter-spacing:.02em;box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,236,200,.07);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+#v1PersonBtn svg{width:15px;height:15px;display:block;stroke:#e4c48f;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #v1PersonBtn:active{transform:scale(.96)}
 body.v1-firstperson #v1PersonBtn{border-color:rgba(238,204,148,.62);color:#fff6e2}
 body.v1-edit #v1PersonBtn{display:none!important}
@@ -25,7 +25,7 @@ body.v1-edit #v1PersonBtn{display:none!important}
 #v1PersonSec .v8q-row em{display:block;font-style:normal;font-size:9.5px;color:#a99a82;margin-top:1px}
 #v1PersonSec .v8q-chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 #v1PersonSec .v8q-chip{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:8px;padding:5px 10px;font-size:10.5px;color:#e2d4bb;cursor:pointer}
-#v1PersonSec .v8q-chip.on{background:linear-gradient(135deg,#c39a62,#e7c896)!important;border-color:transparent!important;color:#2a1c0b!important;font-weight:800}
+#v1PersonSec .v8q-chip.on{background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%)!important;border-color:transparent!important;color:#1a1408!important;font-weight:800}
 `;
   document.head.appendChild(css);
 
@@ -75,7 +75,7 @@ body.v1-edit #v1PersonBtn{display:none!important}
   // 每帧兜底：相机/可见性状态可能被场景脚本重置，第一人称下强制回到头部视角
   (function fpFrameGuard() {
     try {
-      if (isFirst() && roomActive()) {
+      if (isFirst() && roomActive() && !window.__V12CamBlend) {
         // 只有头部相机偏离时才重新写入，避免无谓抖动
         const go = av.groupOffset;
         if (go && av.camera) {

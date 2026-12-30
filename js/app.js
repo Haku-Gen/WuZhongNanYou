@@ -174,9 +174,9 @@
     }[m]));
   }
 
-  if (!state || ['official','street','custom'].indexOf(state.scene) < 0) { if (state) state.scene = 'official'; }
+  if (!state || ['official','street','custom','classroom','playground'].indexOf(state.scene) < 0) { if (state) state.scene = 'official'; }
   function sceneName(id) {
-    return id === 'official' ? '自建客厅 3D' : id === 'street' ? '日式街道 3D' : id === 'custom' ? '自定义场景' : '自建客厅 3D';
+    return id === 'official' ? '自建客厅 3D' : id === 'street' ? '日式街道 3D' : id === 'classroom' ? '教室 3D' : id === 'playground' ? '操场 3D' : id === 'custom' ? '自定义场景' : '自建客厅 3D';
   }
 
   function applyStage() {
@@ -184,8 +184,8 @@
     // 世界模式（3D 房间/小镇）时 #stage 带 world 类：切官方场景底图不能把 world 冲掉，否则底图和 3D 家具会叠在一起
     const keepWorld = stage.classList.contains('world') ? ' world' : '';
     stage.className = 'scene-' + (state.scene || 'default') + keepWorld;
-    $('#sceneLabel').textContent = state.scene === 'street' ? 'SAKURA STREET' : state.scene === 'custom' ? 'CUSTOM STUDIO' : 'LIVING ROOM';
-    $('#statusText').textContent = state.scene === 'street' ? '出门 · 日式街道' : state.scene === 'custom' ? '在家 · 自定义场景' : '在家 · 客厅 3D';
+    $('#sceneLabel').textContent = state.scene === 'street' ? 'SAKURA STREET' : state.scene === 'classroom' ? 'CLASSROOM' : state.scene === 'playground' ? 'PLAYGROUND' : state.scene === 'custom' ? 'CUSTOM STUDIO' : 'LIVING ROOM';
+    $('#statusText').textContent = state.scene === 'street' ? '出门 · 日式街道' : state.scene === 'classroom' ? '在校 · 教室 3D' : state.scene === 'playground' ? '在校 · 操场 3D' : state.scene === 'custom' ? '在家 · 自定义场景' : '在家 · 客厅 3D';
   }
 
   /* ---------------- 对话渲染 ---------------- */
@@ -2605,7 +2605,7 @@
   }
 
   /* ---------------- 游戏内更新（应用内下载 + 自动安装） ---------------- */
-  const APP_VER='1.1.0';
+  const APP_VER='1.2.0';
   const UPDATE_REPO = 'Haku-Gen/WuZhongNanYou';
   const updateState = { tag: '', version: '', url: '', downloading: false, done: false, size: 0 };
   function verParts(v) { return String(v || '').replace(/^v/i, '').split(/[^0-9]+/).filter(Boolean).map(Number); }
@@ -2686,7 +2686,7 @@
     updateState.done = false;
     const box = document.createElement('div');
     box.id = 'updateBanner';
-    box.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:99999;padding:12px 14px;border-radius:14px;background:linear-gradient(165deg,#2c2114,#18120a);border:1px solid rgba(226,192,136,.38);box-shadow:0 6px 22px rgba(0,0,0,.42);color:#f3e8d5;font:13px/1.55 system-ui,sans-serif;';
+    box.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:99999;padding:12px 14px;border-radius:14px;background:linear-gradient(165deg,rgba(22,25,38,.97),rgba(11,13,22,.98));border:1px solid rgba(228,196,143,.38);box-shadow:0 6px 22px rgba(0,0,0,.42);color:#f3e8d5;font:13px/1.55 system-ui,sans-serif;';
     let sizeTxt = updateState.size ? ' · 安装包 ' + fmtMB(updateState.size) : '';
     let html = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">' +
       '<b style="font-size:14px;color:#f4e6cc">游戏更新 · ' + esc(tag) + '</b>' +
@@ -2696,8 +2696,8 @@
     html += '<div id="ubProgressWrap" style="display:none;margin:8px 0 4px"><div style="height:8px;border-radius:6px;background:rgba(255,236,204,.12);overflow:hidden"><div id="ubBar" style="height:100%;width:0%;border-radius:6px;background:linear-gradient(90deg,#c39a62,#e7c896);transition:width .18s"></div></div></div>';
     html += '<div id="ubStatus" style="min-height:18px;color:#e2c089;font-size:12px;margin:4px 0 8px">' + (url ? '下载和进度都在游戏内完成，完成后自动调起系统安装。' : '没有找到可用安装包') + '</div>';
     html += '<div style="display:flex;gap:8px">';
-    html += '<button id="ubDl" style="flex:1;padding:10px 10px;border-radius:10px;border:0;background:linear-gradient(135deg,#c39a62,#e7c896);color:#2a1c0b;font-weight:800;font-size:13px;cursor:pointer">立即更新</button>';
-    html += '<button id="ubLater" style="padding:10px 14px;border-radius:10px;border:1px solid rgba(226,192,136,.4);background:transparent;color:#e8d6b4;font-size:13px;cursor:pointer">稍后</button>';
+    html += '<button id="ubDl" style="flex:1;padding:10px 10px;border-radius:10px;border:0;background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);color:#1a1408;font-weight:800;font-size:13px;cursor:pointer">立即更新</button>';
+    html += '<button id="ubLater" style="padding:10px 14px;border-radius:10px;border:1px solid rgba(228,196,143,.4);background:transparent;color:#e8d6b4;font-size:13px;cursor:pointer">稍后</button>';
     html += '</div>';
     html += '<div style="color:#a99a82;font-size:11px;margin-top:7px">更新包只在游戏内下载；安装时系统会弹出一次确认框，点“安装”即可覆盖升级，不需要去浏览器。</div>';
     box.innerHTML = html;

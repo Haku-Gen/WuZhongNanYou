@@ -168,9 +168,14 @@
       if (this.amount < 0.01) return;
       const a = this.amount;
       const sw = Math.sin(this.phase), cw = Math.cos(this.phase);
-      const amp = Math.min(1, 0.72 + this.speed * 0.28);
+      // v1.2 Motion Studio 数值校准：按步频反推步幅，让支撑脚位移与移动速度对齐，减少脚底滑步。
+      // 步频 rate 与 update 同步；hip→foot 骨长约 0.951m；每一步所需步幅 = speed*π/rate；摆腿幅度 θ = asin(step/(2L))。
+      const rate = Math.max(1, 3.35 + this.speed * 2.35);
+      const stepLen = this.speed * Math.PI / rate;
+      const thAmp = Math.asin(Math.min(0.85, stepLen / (2 * 0.951)));
+      const amp = Math.max(0.6, Math.min(1.35, thAmp / 0.36));
       // 腿：负 X = 向前抬腿；膝盖只向后弯（正 X）
-      const thL = -sw * 0.44 * a * amp, thR = sw * 0.44 * a * amp;
+      const thL = -sw * thAmp * a, thR = sw * thAmp * a;
       const knL = Math.max(0, cw) * 0.78 * a * amp, knR = Math.max(0, -cw) * 0.78 * a * amp;
       const ftL = (-0.14 * Math.max(0, cw) + 0.10 * Math.max(0, -sw)) * a;
       const ftR = (-0.14 * Math.max(0, -cw) + 0.10 * Math.max(0, sw)) * a;

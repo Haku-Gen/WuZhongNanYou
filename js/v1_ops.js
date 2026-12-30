@@ -47,8 +47,8 @@ body.v1-follow #v1FollowZone{display:block}
 
 /* ---------- v1.1 全局 UI 统一为暖金 / 深棕（与主界面一致，不再使用紫色） ---------- */
 #v8QualityBlock .v8q-live-top i,#v8QualityBlock .v8q-badge{color:#ecd2a2!important;background:rgba(197,154,96,.22)!important}
-#v8QualityBlock .v8q-tier.on,#v8QualityBlock .v8q-sw.on{background:linear-gradient(135deg,#c39a62,#e7c896)!important;border-color:transparent!important;color:#2a1c0b!important;box-shadow:0 4px 14px rgba(110,78,34,.35)!important}
-#v8QualityBlock .v8q-tier.on b,#v8QualityBlock .v8q-tier.on em{color:#2a1c0b!important}
+#v8QualityBlock .v8q-tier.on,#v8QualityBlock .v8q-sw.on{background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%)!important;border-color:transparent!important;color:#1a1408!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important}
+#v8QualityBlock .v8q-tier.on b,#v8QualityBlock .v8q-tier.on em{color:#1a1408!important}
 #v8QualityBlock .v8q-row input[type=range]{accent-color:#d9b477!important}
 #v8QualityBlock .v8q-row b.v{color:#e7c993!important}
 #v8QualityBlock .v8q-chip.on{background:rgba(197,154,96,.34)!important;border-color:rgba(236,204,150,.7)!important;color:#fff8ea!important}
@@ -60,7 +60,7 @@ body.v1-follow #v1FollowZone{display:block}
 #v8QualityBlock .v8q-tier{color:#e5d7bd!important}
 #v8QualityBlock .v8q-btn{color:#eedfc6!important}
 .v8q-sw.on:after{background:#fff8ea!important}
-#v8EnvPanel{background:linear-gradient(165deg,rgba(40,31,20,.96),rgba(22,16,10,.97))!important;border-color:rgba(226,192,136,.24)!important;color:#f0e4cf!important}
+#v8EnvPanel{background:linear-gradient(165deg,rgba(22,25,38,.97),rgba(11,13,22,.98))!important;border-color:rgba(228,196,143,.24)!important;color:#f0e4cf!important}
 `;
   document.head.appendChild(css);
 

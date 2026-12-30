@@ -129,6 +129,9 @@
     ridge(318, 10, 'rgba(110,148,92,.95)', 8.2); x.fillStyle = 'rgba(92,130,80,.45)'; x.fillRect(0, 340, w, h - 340);
     for (let i = 0; i < 40; i++) { const cx = rnd(0, w), cy = 350 + rnd(0, 110); x.fillStyle = `rgba(70,110,60,${rnd(.1, .24)})`; x.beginPath(); x.ellipse(cx, cy, rnd(20, 50), rnd(6, 14), 0, 0, 7); x.fill(); }
     x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(0, 0, w, 180);
+    // soften the distant band edge + film grain dither: kills 8-bit gradient banding in the sky dome
+    try { const cw = x.canvas.width, ch = x.canvas.height; const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = ch; const tx = tmp.getContext('2d'); tx.filter = 'blur(2.6px)'; tx.drawImage(x.canvas, 0, 0); x.save(); x.globalCompositeOperation = 'copy'; x.drawImage(tmp, 0, 0); x.restore(); } catch (e) {}
+    try { const id = x.getImageData(0, 0, w, h), d = id.data; let sd = 0x9e3779b9; for (let i = 0; i < d.length; i += 4) { sd = (sd * 1664525 + 1013904223) >>> 0; const n = (((sd >>> 24) / 255) - 0.5) * 4.2; d[i] = Math.max(0, Math.min(255, d[i] + n)); d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n)); d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n)); } x.putImageData(id, 0, 0); } catch (e) {}
   }
   const panoTex = ctex(2048, 512, (x, w, h) => drawWorldPano(x, w, h), 1, 1, { clamp: true });
   function addPano(group, radius, y, cx, cz) {
@@ -427,14 +430,14 @@
   })();
 
   // ---------- 教室灯光（窗边阳光 + 暖色顶灯 + 柔和补光，真实阴影） ----------
-  const cHemi = new T.HemisphereLight(0xdfeeff, 0x7d6d59, .34); classG.add(cHemi);
-  const cSun = new T.DirectionalLight(0xfff0d6, 1.02);
+  const cHemi = new T.HemisphereLight(0xdfeeff, 0x7d6d59, .12); classG.add(cHemi);
+  const cSun = new T.DirectionalLight(0xfff0d6, .98);
   cSun.position.set(-13, 8.5, 4.2); cSun.target.position.set(1.2, 0, -0.6); classG.add(cSun, cSun.target);
   cSun.castShadow = true; cSun.shadow.mapSize.set(2048, 2048);
   cSun.shadow.camera.left = -11; cSun.shadow.camera.right = 11; cSun.shadow.camera.top = 9; cSun.shadow.camera.bottom = -8; cSun.shadow.camera.near = 1; cSun.shadow.camera.far = 34; cSun.shadow.bias = -0.0006; cSun.shadow.normalBias = .035;
-  const cFill = new T.DirectionalLight(0xdfe8ff, .10); cFill.position.set(2.5, 5, 7); classG.add(cFill);
-  const cl1 = new T.PointLight(0xffe4c0, .26, 12, 2); cl1.position.set(0, 2.82, 1.2); classG.add(cl1);
-  const cl2 = new T.PointLight(0xffe4c0, .18, 10, 2); cl2.position.set(0, 2.82, 5.2); classG.add(cl2);
+  const cFill = new T.DirectionalLight(0xdfe8ff, .03); cFill.position.set(2.5, 5, 7); classG.add(cFill);
+  const cl1 = new T.PointLight(0xffe4c0, .12, 12, 2); cl1.position.set(0, 2.82, 1.2); classG.add(cl1);
+  const cl2 = new T.PointLight(0xffe4c0, .07, 10, 2); cl2.position.set(0, 2.82, 5.2); classG.add(cl2);
   // 吊挂灯管 ×6（发光面板 + 吊杆）
   [[-2.6, -.9], [2.6, -.9], [-2.6, 2.1], [2.6, 2.1], [-2.6, 5.1], [2.6, 5.1]].forEach((p) => {
     const g = new T.Group(); g.position.set(p[0], CR.h - .22, p[1]); classG.add(g);
@@ -671,12 +674,12 @@
   addPano(yardG, 41, 8.6, 0, 1.0);
 
   // 操场灯光
-  const yHemi = new T.HemisphereLight(0xd7ecff, 0x64804d, .25); yardG.add(yHemi);
-  const ySun = new T.DirectionalLight(0xfff0d2, 1.16);
+  const yHemi = new T.HemisphereLight(0xd7ecff, 0x64804d, .10); yardG.add(yHemi);
+  const ySun = new T.DirectionalLight(0xfff0d2, 1.04);
   ySun.position.set(-17, 23, 14); ySun.target.position.set(0, 0, 0); yardG.add(ySun, ySun.target);
   ySun.castShadow = true; ySun.shadow.mapSize.set(2048, 2048);
   ySun.shadow.camera.left = -28; ySun.shadow.camera.right = 28; ySun.shadow.camera.top = 25; ySun.shadow.camera.bottom = -25; ySun.shadow.camera.near = 2; ySun.shadow.camera.far = 72; ySun.shadow.bias = -0.0007; ySun.shadow.normalBias = .045;
-  const yFill = new T.DirectionalLight(0xd9e9ff, .05); yFill.position.set(16, 10, -14); yardG.add(yFill);
+  const yFill = new T.DirectionalLight(0xd9e9ff, .0); yFill.position.set(16, 10, -14); yardG.add(yFill);
 
   // =====================================================================
   // 四、控制 & 场景接入（保持 v1.0 对外接口兼容）
@@ -705,7 +708,7 @@
   };
   function applyLook(mode) {
     try {
-      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = mode === 'classroom' ? .78 : .70;
+      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = mode === 'classroom' ? .66 : .60;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
       if (mode === 'classroom') { scene.background = new T.Color(0x9fc2e0); scene.fog = null; }
       else { scene.background = new T.Color(0xaed6f3); scene.fog = new T.Fog(0xdcecf7, 46, 118); }

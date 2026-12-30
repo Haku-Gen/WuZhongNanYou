@@ -184,7 +184,7 @@ input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; margin-to
 .v2-sl .v2-num::-webkit-inner-spin-button, .v2-sl .v2-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .v2-sl .v2-rst { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; color: #dfcba5; border: 1px solid rgba(233, 205, 155, .2); background: rgba(255, 255, 255, .04); font-size: 12px; }
 .v2-fine[data-cat="brow"] > summary .v2-fine-ico { background: rgba(215, 178, 120, .9); }
-.v2-fine[data-cat="eye"] > summary .v2-fine-ico { background: linear-gradient(135deg, #f0d59f, #c394d4); }
+.v2-fine[data-cat="eye"] > summary .v2-fine-ico { background: linear-gradient(135deg, #f1d8a8, #c89f62); }
 .v2-fine[data-cat="nose"] > summary .v2-fine-ico { background: linear-gradient(135deg, #e6d2b0, #c9b291); }
 .v2-fine[data-cat="mouth"] > summary .v2-fine-ico { background: linear-gradient(135deg, #f3c4bd, #d88f9f); }
 .v2-fine[data-cat="face"] > summary .v2-fine-ico { background: linear-gradient(135deg, #ecd4a8, #c79e68); }

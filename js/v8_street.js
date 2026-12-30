@@ -558,7 +558,7 @@
   }
   let hintEl = null, hintT = 0;
   function showHint(text) {
-    if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'v8SceneHint'; hintEl.style.cssText = 'position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:35;padding:8px 18px;border-radius:999px;background:rgba(18,16,28,.66);border:1px solid rgba(255,255,255,.16);color:#fff;font:600 12px/1.2 -apple-system,"PingFang SC",sans-serif;opacity:0;transition:opacity .3s;pointer-events:none;letter-spacing:.04em'; (document.getElementById('stage') || document.body).appendChild(hintEl); }
+    if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'v8SceneHint'; hintEl.style.cssText = 'position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:35;padding:8px 18px;border-radius:999px;background:rgba(12,14,22,.72);border:1px solid rgba(255,255,255,.16);color:#fff;font:600 12px/1.2 -apple-system,"PingFang SC",sans-serif;opacity:0;transition:opacity .3s;pointer-events:none;letter-spacing:.04em'; (document.getElementById('stage') || document.body).appendChild(hintEl); }
     hintEl.textContent = text; hintEl.style.opacity = '1'; clearTimeout(hintT); hintT = setTimeout(() => { hintEl.style.opacity = '0'; }, 2000);
   }
 

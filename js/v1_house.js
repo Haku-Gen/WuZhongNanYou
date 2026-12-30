@@ -114,8 +114,8 @@
   CYL(pend2, .012, .012, .42, blackM, 0, -.21, 0, 8);
   const ring2 = new T.Mesh(new T.TorusGeometry(.26, .022, 10, 32), brassM); ring2.rotation.x = Math.PI / 2; ring2.position.y = -.45; pend2.add(ring2);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; const b = new T.Mesh(new T.SphereGeometry(.055, 12, 10), new T.MeshBasicMaterial({ color: 0xffe7bf })); b.position.set(Math.cos(a) * .26, -.45, Math.sin(a) * .26); pend2.add(b); }
-  const l2 = new T.PointLight(0xffe0b8, 1.12, 11, 1.7); l2.position.set(0.1, H2 - .55, -0.55); l2.castShadow = true; l2.shadow.mapSize.set(1024, 1024); l2.shadow.bias = -0.002; l2.shadow.radius = 3; g2.add(l2);
-  const l2b = new T.PointLight(0xffe9cc, .42, 7, 1.8); l2b.position.set(2.7, F2 + 1.25, 1.4); g2.add(l2b);
+  const l2 = new T.PointLight(0xffe0b8, .78, 11, 1.7); l2.position.set(0.1, H2 - .55, -0.55); l2.castShadow = true; l2.shadow.mapSize.set(1024, 1024); l2.shadow.bias = -0.002; l2.shadow.radius = 3; g2.add(l2);
+  const l2b = new T.PointLight(0xffe9cc, .28, 7, 1.8); l2b.position.set(2.7, F2 + 1.25, 1.4); g2.add(l2b);
 
   // ================= 四、二层卧室家具 =================
   const bed = new T.Group(); bed.position.set(-1.35, F2, -2.35); g2.add(bed);
@@ -197,7 +197,7 @@
   bwall(BZ1 - BZ0, BH, BX1 - .01, BH / 2, (BZ0 + BZ1) / 2, -Math.PI / 2);    // 右墙（x=7.2 朝 -x）
   bwall(BZ1 - BZ0, BH, BX0 + .01, BH / 2, (BZ0 + BZ1) / 2, Math.PI / 2, tileWallM); // 左墙内侧
   // 浴室灯 + 暖光
-  const bl = new T.PointLight(0xfff0d8, .58, 7.5, 1.8); bl.position.set(5.7, 2.55, -1.4); bl.castShadow = true; bl.shadow.mapSize.set(1024, 1024); bl.shadow.bias = -0.002; bl.shadow.radius = 3; gb.add(bl);
+  const bl = new T.PointLight(0xfff0d8, .40, 7.5, 1.8); bl.position.set(5.7, 2.55, -1.4); bl.castShadow = true; bl.shadow.mapSize.set(1024, 1024); bl.shadow.bias = -0.002; bl.shadow.radius = 3; gb.add(bl);
   BOX(gb, .5, .04, .5, new T.MeshBasicMaterial({ color: 0xfff5e4 }), 5.7, BH - .06, -1.35, false);
   // 洗手台（后墙 z=-3.4, 居中 x=5.1）
   (function vanity() {
@@ -374,7 +374,7 @@
 
   // ================= 七、杂项（隐藏多余提示、物理默认关、全速优化、版本） =================
   const css = document.createElement('style'); css.id = 'v1_extra_css';
-  css.textContent = '#stageHint,#v8SceneHint,#dial,#camHelp,.dial-wrap{display:none!important} #v1WarnModal .v1w-box{box-sizing:border-box} #v1WarnModal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;background:rgba(10,7,4,.66);backdrop-filter:blur(5px)} #v1WarnModal.on{display:flex} #v1WarnModal .v1w-box{width:min(360px,88vw);background:linear-gradient(165deg,#251c12,#17110a);border:1px solid rgba(226,192,136,.34);border-radius:18px;padding:22px 20px 18px;color:#f3e8d5;font:14px/1.6 -apple-system,"PingFang SC",sans-serif;box-shadow:0 22px 64px rgba(0,0,0,.6)} #v1WarnModal h3{margin:0 0 8px;font-size:16px;color:#f6ead4} #v1WarnModal p{margin:0 0 15px;font-size:12.5px;color:#c9b99f} #v1WarnModal p b{color:#f0cf94} #v1WarnModal .v1w-btns{display:flex;gap:10px} #v1WarnModal button{flex:1;padding:10px;border-radius:11px;border:0;font-weight:700;font-size:13px;cursor:pointer} #v1WarnModal .ok{background:linear-gradient(135deg,#c39a62,#e7c896);color:#2a1c0b;font-weight:800} #v1WarnModal .cancel{background:transparent;border:1px solid rgba(255,236,204,.22);color:#e6d7bd}';
+  css.textContent = '#stageHint,#v8SceneHint,#dial,#camHelp,.dial-wrap{display:none!important} #v1WarnModal .v1w-box{box-sizing:border-box} #v1WarnModal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;background:rgba(4,6,12,.66);backdrop-filter:blur(5px)} #v1WarnModal.on{display:flex} #v1WarnModal .v1w-box{width:min(360px,88vw);background:linear-gradient(165deg,rgba(22,25,38,.98),rgba(11,13,22,.99));border:1px solid rgba(228,196,143,.34);border-radius:18px;padding:22px 20px 18px;color:#f3e8d5;font:14px/1.6 -apple-system,"PingFang SC",sans-serif;box-shadow:0 22px 64px rgba(0,0,0,.6)} #v1WarnModal h3{margin:0 0 8px;font-size:16px;color:#f6ead4} #v1WarnModal p{margin:0 0 15px;font-size:12.5px;color:#c9b99f} #v1WarnModal p b{color:#f0cf94} #v1WarnModal .v1w-btns{display:flex;gap:10px} #v1WarnModal button{flex:1;padding:10px;border-radius:11px;border:0;font-weight:700;font-size:13px;cursor:pointer} #v1WarnModal .ok{background:linear-gradient(160deg,#f1d8a8 0%,#d2ab70 100%);color:#1a1408;font-weight:800} #v1WarnModal .cancel{background:transparent;border:1px solid rgba(255,236,204,.22);color:#e6d7bd}';
   document.head.appendChild(css);
 
   // 物理默认关闭（仅首次 v1 迁移时关闭已保存的开关；之后用户可手动打开）
